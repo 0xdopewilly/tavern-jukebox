@@ -97,6 +97,9 @@ export function startRoom() {
     set({ note: "This is the demo room. Everything plays, nothing costs." });
     return runDemo();
   }
+  // The house rotation needs only the clock, so the room plays from the
+  // first frame; paid plays merge in when the chain answers.
+  set({ plays: withHouse(paid), songs: state.songs.length ? state.songs : demoSongs });
   pollChain(src);
   pollSongs(src);
   timers.push(window.setInterval(() => pollChain(src), 3000));
