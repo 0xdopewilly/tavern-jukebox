@@ -2810,9 +2810,19 @@ a.node:hover .node-disc {
     display: flex;
     grid-column: 1 / -1;
     grid-row: 2;
-    justify-self: center;
+    /* stop short of the pull chain on the right */
+    justify-self: start;
+    max-width: calc(100% - 34px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .top .pill::-webkit-scrollbar {
+    display: none;
   }
   .pill a {
+    flex: none;
+    white-space: nowrap;
     padding: 8px 13px;
     font-size: 13px;
   }
@@ -2924,4 +2934,14 @@ a.node:hover .node-disc {
   box-shadow:
     0 0 0 3px var(--bg),
     inset 0 0 0 1.5px var(--c);
+}
+
+@media (min-width: 901px) and (max-width: 1180px) {
+  .pill a {
+    padding: 9px 11px;
+    font-size: 13.5px;
+  }
+  .mark-word {
+    display: none;
+  }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "motion/react";
 import { Hero } from "./components/Hero";
@@ -25,12 +25,14 @@ type Theme = "night" | "day";
 
 const NAV = [
   ["jukebox", "Jukebox", "/"],
+  ["wall", "Lamp wall", "/#wall"],
+  ["night", "Tonight", "/#night"],
   ["selections", "Selections", "/#selections"],
   ["studio", "Studio", "/studio"],
   ["docs", "Docs", "/docs"],
 ] as const;
 
-// Home sections that count as "Jukebox" in the pill.
+// The home page's sections, top to bottom; each has its own pill.
 const HOME_SECTIONS = ["jukebox", "wall", "night", "selections"];
 
 export function App() {
@@ -67,22 +69,48 @@ export function App() {
     localStorage.setItem("tj-theme", theme);
   }, [theme]);
 
-  // On the home page the pill follows the section in view.
+  // On the home page the pill follows the section under the reading line,
+  // 40% down the screen, checked on every scroll frame so a fast scroll
+  // can't skip one. At the very bottom the last section wins.
   useEffect(() => {
     if (route.name !== "home") return;
-    const io = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && setSpy(e.target.id === "selections" ? "selections" : "jukebox")),
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    HOME_SECTIONS.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    });
-    return () => io.disconnect();
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const line = innerHeight * 0.4;
+      let pick = HOME_SECTIONS[0];
+      for (const id of HOME_SECTIONS) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= line) pick = id;
+      }
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) pick = HOME_SECTIONS[HOME_SECTIONS.length - 1];
+      setSpy(pick);
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    addEventListener("scroll", on, { passive: true });
+    addEventListener("resize", on);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("scroll", on);
+      removeEventListener("resize", on);
+    };
   }, [route.name, routeKey]);
+
+  // On a phone the pill scrolls sideways; keep the lit one in view.
+  const pill = useRef<HTMLElement>(null);
 
   const here =
     route.name === "home" ? spy : route.name === "studio" ? "studio" : route.name === "docs" ? "docs" : route.name === "missing" ? "" : "selections";
+
+  useEffect(() => {
+    const nav = pill.current;
+    const lit = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (!nav || !lit || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: lit.offsetLeft - (nav.clientWidth - lit.offsetWidth) / 2, behavior: "smooth" });
+  }, [here]);
 
   // Lights: the new theme spreads out from the pull chain like lamp light.
   const toggle = (x: number, y: number) => {
@@ -117,7 +145,7 @@ export function App() {
           <Mark />
           <span className="mark-word">Tavern Jukebox</span>
         </a>
-        <nav className="pill" aria-label="Sections">
+        <nav className="pill" aria-label="Sections" ref={pill}>
           {NAV.map(([id, label, href]) => (
             <a key={id} href={href} aria-current={here === id ? "page" : undefined}>
               {here === id && <motion.span layoutId="here" className="here" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}

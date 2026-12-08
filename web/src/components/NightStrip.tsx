@@ -4,7 +4,7 @@ import { vinyl } from "../lib/palette";
 import { useRoom } from "../lib/room";
 import { clock, useTicker } from "./Hero";
 
-const WINDOW_S = 6 * 60; // what the strip spans
+const WINDOW_S = 6 * 60; // what the strip spans on a wide screen
 const NOW_AT = 0.42; // where "now" sits across the strip
 
 /** The night so far: played records drift left past the now line, the
@@ -16,7 +16,9 @@ export function NightStrip() {
   const track = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(1200);
   const [origin] = useState(() => Date.now());
-  const pps = w / WINDOW_S; // pixels per second
+  // Narrow screens show less of the night, so records keep room for names.
+  const span = Math.max(90, Math.min(WINDOW_S, (w / 1200) * WINDOW_S));
+  const pps = w / span; // pixels per second
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
@@ -40,8 +42,8 @@ export function NightStrip() {
 
   // Minute ticks around now, labelled every five minutes with clock time.
   const ticks: number[] = [];
-  const first = Math.floor((now - WINDOW_S * 1000) / 60000) * 60000;
-  for (let m = first; m < now + WINDOW_S * 1000 * 1.5; m += 60000) ticks.push(m);
+  const first = Math.floor((now - span * 1000) / 60000) * 60000;
+  for (let m = first; m < now + span * 1000 * 1.5; m += 60000) ticks.push(m);
 
   return (
     <section className="section" id="night">
