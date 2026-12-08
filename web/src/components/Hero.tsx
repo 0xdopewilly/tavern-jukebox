@@ -93,7 +93,7 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
   const startsIn = play.start - t;
 
   return (
-    <div className={`on ${live ? "" : "paused"}`}>
+    <div className={`now-card ${live ? "" : "paused"}`}>
       <div className="on-kicker mono">
         <span className="spinner" />
         {live ? `On the platter · ${clock(left)} left` : startsIn > 0 ? `Up next · starts in ${clock(startsIn)}` : "Last played"}
@@ -108,7 +108,7 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
         {play.title}
       </motion.h1>
       <div className="by">
-        by <a href={`#composer/${play.composer}`}>{who(play.name, play.composer)}</a> · selection {code(play.song)}
+        by <a href={`/composer/${play.composer}`}>{who(play.name, play.composer)}</a> · <a href={`/song/${play.song}`}>selection {code(play.song)}</a>
       </div>
       <dl className="specs">
         <div>
@@ -157,8 +157,8 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
         </div>
       </dl>
       <div className="actions">
-        <CoinButton id={play.song} title={play.title} label="Play it again" />
-        <a className="btn ghost" href="#selections">
+        <CoinButton id={play.song} title={play.title} keyIndex={play.tune.keyIndex} parentTitle={parent?.title} label="Play it again" />
+        <a className="btn ghost" href="/#selections">
           Pick another record
         </a>
       </div>
@@ -168,12 +168,12 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
 
 function Quiet() {
   return (
-    <div className="on">
+    <div className="now-card">
       <div className="on-kicker mono">The room is quiet</div>
       <h1 className="title">Nothing on the platter.</h1>
       <p className="hint">Pick a record below and drop a coin. It starts a few seconds later, for everyone here.</p>
       <div className="actions">
-        <a className="btn brass" href="#selections">
+        <a className="btn brass" href="/#selections">
           Pick a record
         </a>
       </div>

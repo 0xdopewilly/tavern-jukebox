@@ -15,6 +15,8 @@ export class Engine {
   private out!: GainNode;
   private room!: GainNode;
   private preview!: GainNode;
+  private tap!: GainNode;
+  private quiet = 0;
   private verb!: ConvolverNode;
   private noise!: AudioBuffer;
   private timer = 0;
@@ -51,7 +53,7 @@ export class Engine {
   stop() {
     if (!this.ctx) return;
     this.on = false;
-    this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
+    if (!this.previewing) this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06);
     this.emit();
   }
 
@@ -59,16 +61,60 @@ export class Engine {
     return this.on ? this.stop() : this.start();
   }
 
-  /** Plays a tune just for this listener; the room dips under it. */
+  /** Plays a tune just for this listener; the room dips under it. If
+   * something is already playing on its own, the new tune takes over on the
+   * same step, so A/B comparisons and live edits keep the beat. */
   async listen(tune: Tune) {
     if (!this.ctx) this.build();
     await this.ctx!.resume();
     if (!this.timer) this.timer = window.setInterval(() => this.tick(), TICK);
+    if (this.previewing) return this.swap(tune);
     const t = this.ctx!.currentTime;
     this.previewing = { tune, start: Date.now() + 60, key: `p${Date.now()}` };
+    this.loud();
     this.room.gain.setTargetAtTime(0.12, t, 0.12);
     this.preview.gain.setTargetAtTime(0.9, t, 0.02);
     this.emit();
+  }
+
+  /** Plays one step of one part right now, for clicks in the editor. */
+  async audition(t: Tune, s: number, track: "kick" | "snare" | "hat" | "bass" | "lead") {
+    if (!this.ctx) this.build();
+    await this.ctx!.resume();
+    this.loud();
+    const when = this.ctx!.currentTime + 0.01;
+    const step = stepMs(t.bpm) / 1000;
+    const one: Tune = { ...t, kick: ".".repeat(STEPS), snare: ".".repeat(STEPS), hat: ".".repeat(STEPS), bass: ".".repeat(STEPS), lead: ".".repeat(STEPS) };
+    one[track] = t[track];
+    this.note(one, s, when, step, this.tap);
+    if (!this.on && !this.previewing) {
+      clearTimeout(this.quiet);
+      this.quiet = window.setTimeout(() => !this.on && !this.previewing && this.out.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.2), 2500);
+    }
+  }
+
+  private loud() {
+    clearTimeout(this.quiet);
+    this.out.gain.cancelScheduledValues(this.ctx!.currentTime);
+    this.out.gain.setTargetAtTime(0.9, this.ctx!.currentTime, 0.03);
+  }
+
+  /** Swaps the tune being heard on its own, keeping the step. */
+  swap(tune: Tune) {
+    const p = this.previewing;
+    if (!p) return;
+    const now = Date.now();
+    const at = (now - p.start) / stepMs(p.tune.bpm);
+    p.start = now - at * stepMs(tune.bpm);
+    p.tune = tune;
+    this.emit();
+  }
+
+  /** Where the tune heard on its own is, in steps (fractional), or -1. */
+  position() {
+    const p = this.previewing;
+    if (!p) return -1;
+    return (Date.now() - p.start) / stepMs(p.tune.bpm);
   }
 
   stopListening() {
@@ -77,6 +123,7 @@ export class Engine {
     this.previewing = null;
     this.preview.gain.setTargetAtTime(0, t, 0.05);
     this.room.gain.setTargetAtTime(1, t, 0.25);
+    if (!this.on) this.out.gain.setTargetAtTime(0, t + 0.15, 0.1);
     this.emit();
   }
 
@@ -141,6 +188,8 @@ export class Engine {
     this.room = c.createGain();
     this.preview = c.createGain();
     this.preview.gain.value = 0;
+    this.tap = c.createGain();
+    this.tap.gain.value = 0.9;
     // The tavern: a short, warm room.
     this.verb = c.createConvolver();
     this.verb.buffer = impulse(c, 1.6, 2.6);
@@ -149,7 +198,7 @@ export class Engine {
     const tone = c.createBiquadFilter();
     tone.type = "lowpass";
     tone.frequency.value = 5200;
-    for (const g of [this.room, this.preview]) {
+    for (const g of [this.room, this.preview, this.tap]) {
       g.connect(tone);
       g.connect(this.verb);
     }

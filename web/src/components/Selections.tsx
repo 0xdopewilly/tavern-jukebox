@@ -1,10 +1,10 @@
-import { motion } from "motion/react";
 import { useSyncExternalStore } from "react";
 import { engine } from "../lib/audio";
 import { vinyl } from "../lib/palette";
 import { code, useRoom } from "../lib/room";
 import { scaleLabel, who, type Song } from "../lib/tune";
 import { CoinButton } from "./coin";
+import { Arrive, Rise, useTilt } from "./motion";
 
 /** The selection wall: one paper title strip per song, as on the machine's
  * front glass. */
@@ -18,38 +18,50 @@ export function Selections() {
   return (
     <section className="section" id="selections">
       <div className="section-head">
-        <h2>Selections</h2>
+        <Rise as="h2" text="Selections" inView />
         <p>
           Every song anyone has written here. Listen on your own first, then drop a coin to play it for the room. A remix says
           where it came from, and part of its coin goes back up the line.
         </p>
       </div>
-      <div className="strips">
+      <Arrive className="strips">
         {songs.map((s, i) => (
-          <Strip key={s.id} song={s} parent={room.songs.find((p) => p.id === s.parent)} i={i} listening={listening === s.tune} />
+          <Strip
+            key={s.id}
+            song={s}
+            parent={room.songs.find((p) => p.id === s.parent)}
+            i={i}
+            listening={!!listening && listening.text === s.tune?.text}
+          />
         ))}
-      </div>
+        <a className="ts ts-blank" href="/studio" style={{ ["--i" as string]: songs.length }}>
+          <span className="ts-code">+</span>
+          <span className="ts-lines">
+            <span className="ts-a">Your song here</span>
+            <span className="ts-b">Write a two-bar loop in the studio. Every coin it earns is yours.</span>
+          </span>
+        </a>
+      </Arrive>
     </section>
   );
 }
 
 function Strip({ song, parent, i, listening }: { song: Song; parent?: Song; i: number; listening: boolean }) {
+  const tilt = useTilt<HTMLElement>();
   return (
-    <motion.article
-      className="ts"
-      style={{ ["--c" as string]: vinyl(song.tune?.keyIndex ?? 0, song.depth) }}
-      initial={{ y: 28, opacity: 0, rotate: i % 2 ? 0.6 : -0.6 }}
-      whileInView={{ y: 0, opacity: 1, rotate: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ type: "spring", stiffness: 160, damping: 20, delay: (i % 4) * 0.05 }}
-      whileHover={{ y: -4, rotate: i % 2 ? 0.4 : -0.4 }}
+    <article
+      ref={tilt}
+      className={`ts tilt ${listening ? "hearing" : ""}`}
+      style={{ ["--c" as string]: vinyl(song.tune?.keyIndex ?? 0, song.depth), ["--i" as string]: i }}
     >
       <div className="ts-body">
         <div className="ts-code">{code(song.id)}</div>
         <div className="ts-lines">
-          <div className="ts-a">{song.title}</div>
+          <a className="ts-a" href={`/song/${song.id}`}>
+            {song.title}
+          </a>
           <div className="ts-who">
-            <span>{who(song.name, song.composer)}</span>
+            <a href={`/composer/${song.composer}`}>{who(song.name, song.composer)}</a>
           </div>
           <div className="ts-b">
             {song.key} {scaleLabel(song.scale)} · {song.bpm} bpm{parent ? ` · remix of ${parent.title}` : ""}
@@ -60,8 +72,9 @@ function Strip({ song, parent, i, listening }: { song: Song; parent?: Song; i: n
         <button className="listen" onClick={() => (listening ? engine.stopListening() : song.tune && engine.listen(song.tune))}>
           {listening ? "Stop" : "Listen"}
         </button>
-        <CoinButton id={song.id} title={song.title} label="Play" tone="solid" />
+        <CoinButton id={song.id} title={song.title} keyIndex={song.tune?.keyIndex ?? 0} parentTitle={parent?.title} label="Play" tone="solid" />
       </div>
-    </motion.article>
+      <span className="tilt-light" aria-hidden />
+    </article>
   );
 }

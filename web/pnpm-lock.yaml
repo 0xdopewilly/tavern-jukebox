@@ -8,6 +8,15 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/rethink-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/krona-one':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/martian-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       motion:
         specifier: ^15.0.1
         version: 15.0.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -44,6 +53,15 @@ packages:
 
   '@dimforge/rapier3d-compat@0.12.0':
     resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
+
+  '@fontsource-variable/rethink-sans@5.3.1':
+    resolution: {integrity: sha512-LpDiLUYVVZwPa7mz0YJBKTbMPngYUwIAzjSGLZKlWJcyGq6CRff1tBAGmOAgqt3hsk3zR3E7Lg3oW6y3U9PA7g==}
+
+  '@fontsource/krona-one@5.3.1':
+    resolution: {integrity: sha512-naRZLv8kZ0e7kEKG9puFkUIv0wg6XvYapL6XpAUP8RdgXLG2EmFmqF99zgWnn70lENeJ/LduuQxfK7ewPg9tFA==}
+
+  '@fontsource/martian-mono@5.3.1':
+    resolution: {integrity: sha512-Ang8SfA2tg4BV4McDkanrCwCWVSuL1Grl02Vhbn8SleKeVdvmn3WE9+PemfUPWGM3jhqk0YldNUFpsaits8WgQ==}
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -544,6 +562,12 @@ packages:
 snapshots:
 
   '@dimforge/rapier3d-compat@0.12.0': {}
+
+  '@fontsource-variable/rethink-sans@5.3.1': {}
+
+  '@fontsource/krona-one@5.3.1': {}
+
+  '@fontsource/martian-mono@5.3.1': {}
 
   '@oxc-project/types@0.160.0': {}
 

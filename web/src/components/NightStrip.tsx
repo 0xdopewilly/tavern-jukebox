@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Rise } from "./motion";
 import { vinyl } from "../lib/palette";
 import { useRoom } from "../lib/room";
 import { clock, useTicker } from "./Hero";
@@ -45,7 +46,7 @@ export function NightStrip() {
   return (
     <section className="section" id="night">
       <div className="section-head">
-        <h2>Tonight</h2>
+        <Rise as="h2" text="Tonight" inView />
         <p>Everything the room has heard, and everything waiting on the stack. Each record pays the person who wrote it.</p>
       </div>
       <div className="strip" ref={box}>
@@ -61,7 +62,7 @@ export function NightStrip() {
             return (
               <a
                 key={p.start}
-                href={`#song/${p.song}`}
+                href={`/song/${p.song}`}
                 className={`rec ${state}`}
                 style={{ left: x(p.start) - 14, ["--c" as string]: vinyl(p.tune.keyIndex) }}
               >

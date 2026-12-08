@@ -7,29 +7,55 @@ import { MiniPlayer } from "./components/MiniPlayer";
 import { NightStrip } from "./components/NightStrip";
 import { PullChain } from "./components/PullChain";
 import { Selections } from "./components/Selections";
+import { Sheet } from "./components/sheet";
 import { Toasts } from "./components/toast";
-import { NETS } from "./lib/chain";
+import { Rise } from "./components/motion";
+import { NETS, PKG } from "./lib/chain";
 import { startRoom, useRoom } from "./lib/room";
+import { go, interceptLinks, useRoute, type Route } from "./lib/router";
 import { connect, hasAdena, useWallet } from "./lib/wallet";
 import { short } from "./lib/tune";
 import { toast } from "./components/toast";
+import { ComposerPage } from "./pages/Composer";
+import { Docs } from "./pages/Docs";
+import { SongPage } from "./pages/Song";
+import { Studio } from "./pages/Studio";
 
 type Theme = "night" | "day";
 
 const NAV = [
-  ["jukebox", "Jukebox"],
-  ["wall", "Lamp wall"],
-  ["selections", "Selections"],
-  ["night", "Tonight"],
+  ["jukebox", "Jukebox", "/"],
+  ["selections", "Selections", "/#selections"],
+  ["studio", "Studio", "/studio"],
+  ["docs", "Docs", "/docs"],
 ] as const;
+
+// Home sections that count as "Jukebox" in the pill.
+const HOME_SECTIONS = ["jukebox", "wall", "night", "selections"];
 
 export function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("tj-theme") as Theme) || "night");
-  const [here, setHere] = useState("jukebox");
+  const [spy, setSpy] = useState("jukebox");
   const room = useRoom();
   const wallet = useWallet();
+  const [route, routeKey] = useRoute();
 
   useEffect(() => startRoom(), []);
+  useEffect(() => interceptLinks(), []);
+
+  // Arriving on the home page with #section scrolls to it once it's drawn.
+  useEffect(() => {
+    if (route.name !== "home" || !route.hash) return;
+    const id = route.hash;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 80);
+    return () => clearTimeout(t);
+  }, [routeKey, route]);
+
+  useEffect(() => {
+    const names: Record<Route["name"], string> = { home: "", song: "A record", studio: "Studio", composer: "Composer", docs: "How it works", missing: "Not here" };
+    const n = names[route.name];
+    document.title = n ? `${n} · Tavern Jukebox` : "Tavern Jukebox · a shared jukebox on gno.land";
+  }, [route]);
   useEffect(() => {
     const on = () => document.documentElement.classList.toggle("scrolled", scrollY > 40);
     on();
@@ -41,18 +67,22 @@ export function App() {
     localStorage.setItem("tj-theme", theme);
   }, [theme]);
 
-  // The pill follows the section in view.
+  // On the home page the pill follows the section in view.
   useEffect(() => {
+    if (route.name !== "home") return;
     const io = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && setHere(e.target.id)),
+      (es) => es.forEach((e) => e.isIntersecting && setSpy(e.target.id === "selections" ? "selections" : "jukebox")),
       { rootMargin: "-45% 0px -50% 0px" },
     );
-    NAV.forEach(([id]) => {
+    HOME_SECTIONS.forEach((id) => {
       const el = document.getElementById(id);
       if (el) io.observe(el);
     });
     return () => io.disconnect();
-  }, []);
+  }, [route.name, routeKey]);
+
+  const here =
+    route.name === "home" ? spy : route.name === "studio" ? "studio" : route.name === "docs" ? "docs" : route.name === "missing" ? "" : "selections";
 
   // Lights: the new theme spreads out from the pull chain like lamp light.
   const toggle = (x: number, y: number) => {
@@ -70,7 +100,8 @@ export function App() {
   };
 
   const onConnect = async () => {
-    if (room.source === "demo") return toast("The demo room needs no wallet. Once the jukebox is on Onyx, Adena connects here.");
+    if (wallet.address) return go(`/composer/${wallet.address}`);
+    if (room.source === "demo") return toast("The demo room needs no wallet. Open the site without ?net=demo to use Onyx.");
     if (!hasAdena()) return toast("Install the Adena wallet to pay from this page, or use the gnoweb links on each record.");
     try {
       await connect(room.source);
@@ -82,20 +113,20 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a className="mark" href="#jukebox" aria-label="Tavern Jukebox, home">
+        <a className="mark" href="/" aria-label="Tavern Jukebox, home">
           <Mark />
           <span className="mark-word">Tavern Jukebox</span>
         </a>
         <nav className="pill" aria-label="Sections">
-          {NAV.map(([id, label]) => (
-            <a key={id} href={`#${id}`} aria-current={here === id ? "page" : undefined}>
+          {NAV.map(([id, label, href]) => (
+            <a key={id} href={href} aria-current={here === id ? "page" : undefined}>
               {here === id && <motion.span layoutId="here" className="here" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
               {label}
             </a>
           ))}
         </nav>
         <div className="top-right">
-          <button className="btn ghost" onClick={onConnect} disabled={wallet.busy}>
+          <button className="btn ghost" onClick={onConnect} disabled={wallet.busy} title={wallet.address ? "Your shelf" : undefined}>
             {wallet.address ? short(wallet.address) : (
               <span>
                 Connect<span className="wide-only"> Adena</span>
@@ -106,22 +137,62 @@ export function App() {
       </header>
       <PullChain theme={theme} onToggle={toggle} />
 
-      <main>
-        <Hero theme={theme} />
-        {room.note && <p className="banner">{room.note}</p>}
-        <LampWall />
-        <NightStrip />
-        <Selections />
+      <main key={routeKey} className={`route-${route.name}`}>
+        {room.note && route.name !== "home" && <p className="banner">{room.note}</p>}
+        {route.name === "home" ? (
+          <>
+            <Hero theme={theme} />
+            {room.note && <p className="banner">{room.note}</p>}
+            <LampWall />
+            <NightStrip />
+            <Selections />
+          </>
+        ) : route.name === "song" ? (
+          <SongPage id={route.id} />
+        ) : route.name === "studio" ? (
+          <Studio remix={route.remix} />
+        ) : route.name === "composer" ? (
+          <ComposerPage addr={route.addr} />
+        ) : route.name === "docs" ? (
+          <Docs />
+        ) : (
+          <Missing />
+        )}
       </main>
       <footer>
         <span>Tavern Jukebox · a realm on gno.land</span>
+        <nav className="foot-links" aria-label="More">
+          <a href="/studio">Write a song</a>
+          <a href="/docs">How it works</a>
+          {room.source !== "demo" && (
+            <a href={`${NETS[room.source].gnoweb}/r/${PKG.replace("gno.land/r/", "")}`} target="_blank" rel="noreferrer">
+              gnoweb ↗
+            </a>
+          )}
+        </nav>
         <span>
           {room.source === "demo" ? "Demo room" : NETS[room.source].label} · no house cut, no admin
         </span>
       </footer>
       <MiniPlayer />
+      <Sheet />
       <Toasts />
     </>
+  );
+}
+
+function Missing() {
+  return (
+    <div className="page gone">
+      <p className="mono kicker">Wrong door</p>
+      <Rise as="h1" className="page-title" text="Nothing plays in here." />
+      <p className="lede">This room doesn't exist. The jukebox is back through the main door.</p>
+      <div className="actions">
+        <a className="btn brass" href="/">
+          Back to the jukebox
+        </a>
+      </div>
+    </div>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { Rise } from "./motion";
 import { at, useRoom } from "../lib/room";
 import { length, midi, STEPS, stepMs, type Play, type Tune } from "../lib/tune";
 import { useTicker } from "./Hero";
@@ -19,19 +20,24 @@ export function LampWall() {
   return (
     <section className="section" id="wall">
       <div className="section-head">
-        <h2>The lamp wall</h2>
+        <Rise as="h2" text="The lamp wall" inView />
         <p>
           Every lamp is one step of the record on the platter. Two bars, thirty-two steps, five parts. They light as the room
           hears them, so you can watch the song you're listening to.
         </p>
       </div>
-      {play ? <Wall key={play.start} play={play} /> : <div className="wall-quiet">The wall goes dark when the room is quiet.</div>}
+      {play ? (
+        <Wall key={play.start} tune={play.tune} pos={() => (Date.now() >= play.start && Date.now() < play.end ? (Date.now() - play.start) / stepMs(play.tune.bpm) : -1)} />
+      ) : (
+        <div className="wall-quiet">The wall goes dark when the room is quiet.</div>
+      )}
     </section>
   );
 }
 
-function Wall({ play }: { play: Play }) {
-  const tune = play.tune;
+/** A tune as lamps. `pos` says where the listener is, in steps, or -1 when
+ * nothing is sounding; it is read every frame. */
+export function Wall({ tune, pos: where }: { tune: Tune; pos: () => number }) {
   const head = useRef<HTMLDivElement>(null);
   const cells = useRef<Record<string, Cell[]>>({});
   const lit = useRef(new Set<HTMLSpanElement>());
@@ -41,18 +47,17 @@ function Wall({ play }: { play: Play }) {
   useEffect(() => {
     let raf = 0;
     const on = lit.current;
-    const sm = stepMs(tune.bpm);
     const frame = () => {
       raf = requestAnimationFrame(frame);
-      const now = Date.now();
-      const live = now >= play.start && now < play.end;
+      const at = where();
+      const live = at >= 0;
       if (head.current) head.current.style.opacity = live ? "0.85" : "0";
       if (!live) {
         on.forEach((el) => (el.style.opacity = "0"));
         on.clear();
         return;
       }
-      const pos = ((now - play.start) / sm) % STEPS;
+      const pos = at % STEPS;
       const step = Math.floor(pos);
       if (head.current) head.current.style.left = `${(pos / STEPS) * 100}%`;
       const keep = new Set<HTMLSpanElement>();
@@ -78,9 +83,9 @@ function Wall({ play }: { play: Play }) {
     };
     frame();
     return () => cancelAnimationFrame(raf);
-    // The schedule object is rebuilt on every poll; only its times matter.
+    // `where` is a fresh closure each render; the tune is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [play.start, play.end, tune.text]);
+  }, [tune.text]);
 
   const reg = (track: string, i: number, from: number, to: number) => (el: HTMLSpanElement | null) => {
     (cells.current[track] ||= [])[i] = { el, from, to };

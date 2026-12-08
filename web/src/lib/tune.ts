@@ -137,10 +137,12 @@ export function fromText(text: string): Tune {
   return { ...t, loopMs: loopMs(bpm), text: toText(t) };
 }
 
-export const isHouse = (a: string) => a.endsWith("demo");
+// The house band: the demo room's records and the seed songs on chain.
+export const HOUSE = "g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat";
+export const isHouse = (a: string) => a.endsWith("demo") || a === HOUSE;
 export const short = (a: string) => (a.length > 12 ? `${a.slice(0, 5)}…${a.slice(-4)}` : a);
 export const who = (name: string, addr: string) => (isHouse(addr) ? "the house band" : name ? `@${name}` : short(addr));
 export const gnot = (ugnot: number) => {
   const v = ugnot / 1_000_000;
-  return v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, "") : v.toFixed(3).replace(/0+$/, "");
+  return v === 0 ? "0" : v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, "") : v.toFixed(3).replace(/\.?0+$/, "");
 };

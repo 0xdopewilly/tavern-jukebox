@@ -52,7 +52,7 @@ function fallBack() {
   stop();
   set({
     source: "demo",
-    note: "The jukebox isn't on Onyx yet, so this is the demo room. Everything plays, nothing costs.",
+    note: "Can't reach Onyx right now, so this is the demo room. Everything plays, nothing costs. Reload to try the chain again.",
   });
   runDemo();
 }
