@@ -163,6 +163,9 @@ lead=5-3-1---3-5-6-5-8-6-5-3-2---1---`}</code>
               <code>{PKG}</code> on {NETS[net].label}.{" "}
               <a className="link" href={gnoweb} target="_blank" rel="noreferrer">
                 Open it on gnoweb ↗
+              </a> ·{" "}
+              <a className="link" href="https://github.com/0xdopewilly/tavern-jukebox" target="_blank" rel="noreferrer">
+                Read the source ↗
               </a>
             </p>
             <table className="fns">

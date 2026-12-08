@@ -193,6 +193,9 @@ export function App() {
         <nav className="foot-links" aria-label="More">
           <a href="/studio">Write a song</a>
           <a href="/docs">How it works</a>
+          <a href="https://github.com/0xdopewilly/tavern-jukebox" target="_blank" rel="noreferrer">
+            Source ↗
+          </a>
           {room.source !== "demo" && (
             <a href={`${NETS[room.source].gnoweb}/r/${PKG.replace("gno.land/r/", "")}`} target="_blank" rel="noreferrer">
               gnoweb ↗
