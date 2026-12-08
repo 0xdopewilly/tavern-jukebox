@@ -193,8 +193,35 @@ export function SongPage({ id }: { id: number }) {
         </details>
       </section>
 
+      <PlayedFor id={song.id} />
       <Family song={song} />
     </div>
+  );
+}
+
+/** What patrons wrote on the coins they dropped for this record, from the
+ * room's recent tab. */
+function PlayedFor({ id }: { id: number }) {
+  const room = useRoom();
+  const notes = room.feed.filter((e) => e.song === id && e.note && (e.kind === "play" || e.kind === "tip")).slice(0, 6);
+  if (!notes.length) return null;
+  return (
+    <section className="section tight">
+      <div className="section-head">
+        <Rise as="h2" text="Played for" inView />
+        <p>What people wrote on the coins they dropped for this record lately. It's on chain, like the coins.</p>
+      </div>
+      <Arrive className="slips">
+        {notes.map((e, i) => (
+          <figure key={`${e.at}-${e.who}-${i}`} className="slip" style={{ ["--turn" as string]: `${((i * 7) % 5) - 2}deg` }}>
+            <blockquote>“{e.note}”</blockquote>
+            <figcaption className="mono">
+              {e.kind === "tip" ? "with a tip, from" : "from"} <a href={`/composer/${e.who}`}>{who(e.name, e.who)}</a>
+            </figcaption>
+          </figure>
+        ))}
+      </Arrive>
+    </section>
   );
 }
 

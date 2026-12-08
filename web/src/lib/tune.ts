@@ -47,6 +47,10 @@ export type Play = {
   house?: boolean;
   song: number;
   patron: string;
+  /** The patron's gno.land name, "" when they have none. */
+  patronName?: string;
+  /** The patron's dedication, "" for none. */
+  note?: string;
   start: number;
   end: number;
   title: string;
@@ -62,6 +66,32 @@ export type Now = {
   playing: Play | null;
   queue: Play[];
   recent: Play[];
+  /** The room's log, newest first. */
+  feed?: FeedEvent[];
+};
+
+/** One line of the room's log, as the realm keeps it. */
+export type FeedEvent = {
+  kind: "play" | "tip" | "press" | "remix" | "claim";
+  song: number;
+  title?: string;
+  key?: number;
+  depth?: number;
+  who: string;
+  name: string;
+  amount: number;
+  note: string;
+  at: number;
+};
+
+/** What one address has put in the jukebox. */
+export type Regular = {
+  address: string;
+  name: string;
+  played: number;
+  tipped: number;
+  spent: number;
+  last: number;
 };
 
 export const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -146,5 +176,11 @@ export const short = (a: string) => (a.length > 12 ? `${a.slice(0, 5)}…${a.sli
 export const who = (name: string, addr: string) => (isHouse(addr) ? "the house band" : name ? `@${name}` : short(addr));
 export const gnot = (ugnot: number) => {
   const v = ugnot / 1_000_000;
-  return v === 0 ? "0" : v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(2).replace(/\.?0+$/, "") : v.toFixed(3).replace(/\.?0+$/, "");
+  return v === 0
+    ? "0"
+    : v >= 100
+      ? v.toFixed(0)
+      : v >= 1
+        ? v.toFixed(2).replace(/\.?0+$/, "")
+        : v.toFixed(3).replace(/\.?0+$/, "");
 };

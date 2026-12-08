@@ -107,6 +107,12 @@ export function Docs() {
               Coins wait in the realm until each composer calls <code>Claim</code>. You can't tip your own song, and only plays
               paid by someone else count toward a song's play count.
             </p>
+            <p>
+              A coin can carry a dedication, like “for Ada, happy birthday”. The room sees it while the song plays, and it goes
+              on the bar's tab with your name, next to every other coin and tip. The realm keeps the last forty lines of the tab
+              and a running total for every patron, so the regulars are on chain too. Who's listening isn't, so nobody is counted
+              who didn't pay.
+            </p>
           </section>
 
           <section id="format">
@@ -173,13 +179,15 @@ lead=5-3-1---3-5-6-5-8-6-5-3-2---1---`}</code>
                 {[
                   ["Publish(title, text) int", "Presses a new record. Returns its number."],
                   ["Remix(parent, title, text) int", "Presses a record that names its parent. It has to change something."],
-                  ["Queue(id)", "Send exactly 1 GNOT. Puts the song on the schedule."],
-                  ["Tip(id)", "Send 0.01 GNOT or more. Split up the family like a coin."],
+                  ["Queue(id, note)", "Send exactly 1 GNOT. Puts the song on the schedule, with an optional dedication."],
+                  ["Tip(id, note)", "Send 0.01 GNOT or more, with an optional note. Split up the family like a coin."],
                   ["Claim() int64", "Sends you everything you're owed."],
-                  ["NowJSON()", "What's playing, what's queued, what just played."],
+                  ["NowJSON()", "What's playing, what's queued, what just played, and the newest lines of the tab."],
                   ["SongJSON(id)", "One song, its tune, its ancestors and its remixes."],
                   ["SongsJSON(order, offset, limit)", "Songs by new, top or tips. Up to 50 at a time."],
                   ["ComposerJSON(addr)", "A composer's records, lifetime earnings and claimable balance."],
+                  ["FeedJSON(limit)", "The bar's tab, newest first: plays, tips, new records and claims, with their notes."],
+                  ["PatronsJSON(limit)", "The regulars: who has put the most in, and how."],
                   ["StatsJSON()", "Totals for the whole jukebox."],
                 ].map(([f, d]) => (
                   <tr key={f}>
@@ -201,7 +209,7 @@ lead=5-3-1---3-5-6-5-8-6-5-3-2---1---`}</code>
           <section id="rules">
             <Rise as="h2" text="House rules" inView />
             <ol className="rules">
-              <li>A title is 1 to 48 bytes of printable text.</li>
+              <li>A title is 1 to 48 bytes of printable text. A dedication is up to 80, and it's public.</li>
               <li>The exact same record can only be pressed once. Remix it instead.</li>
               <li>A remix has to change at least one step, and a family can go 64 remixes deep.</li>
               <li>Twenty songs can wait in the queue at once. When it's full, wait for the next song.</li>

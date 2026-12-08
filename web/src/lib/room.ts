@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { NETS, reads, wantedSource, type Net, type Source } from "./chain";
 import { demoNow, demoSongs, housePlays } from "./demo";
-import type { Now, Play, Song } from "./tune";
+import type { FeedEvent, Now, Play, Regular, Song } from "./tune";
 
 export type RoomState = {
   source: Source;
@@ -9,10 +9,25 @@ export type RoomState = {
   now: Now | null;
   songs: Song[];
   plays: Play[]; // everything known, oldest first
+  feed: FeedEvent[]; // the room's log, newest first
+  regulars: Regular[]; // who has put the most in
+  stats: Stats | null;
   loaded: boolean;
 };
 
-let state: RoomState = { source: wantedSource(), note: null, now: null, songs: [], plays: [], loaded: false };
+type Stats = Awaited<ReturnType<typeof reads.stats>>;
+
+let state: RoomState = {
+  source: wantedSource(),
+  note: null,
+  now: null,
+  songs: [],
+  plays: [],
+  feed: [],
+  regulars: [],
+  stats: null,
+  loaded: false,
+};
 const subs = new Set<() => void>();
 const set = (s: Partial<RoomState>) => {
   state = { ...state, ...s };
@@ -50,10 +65,19 @@ async function pollChain(net: Net) {
     const known = new Map(paid.map((p) => [p.start, p]));
     for (const p of ordered(now)) known.set(p.start, p);
     paid = [...known.values()].sort((a, b) => a.start - b.start).slice(-40);
-    set({ now, plays: withHouse(paid), loaded: true, note: null });
+    set({
+      now,
+      plays: withHouse(paid),
+      feed: now.feed ?? state.feed,
+      loaded: true,
+      note: null,
+    });
   } catch (e) {
     if (!state.loaded && wantedSource() === "onyx") return fallBack();
-    set({ plays: withHouse(paid), note: `Can't reach the ${NETS[net].label} right now. Retrying.` });
+    set({
+      plays: withHouse(paid),
+      note: `Can't reach the ${NETS[net].label} right now. Retrying.`,
+    });
   }
 }
 
@@ -61,6 +85,12 @@ async function pollSongs(net: Net) {
   try {
     const { songs } = await reads.songs(net, "new", 0, 50);
     set({ songs });
+  } catch {
+    /* the next poll tries again */
+  }
+  try {
+    const [{ patrons }, stats] = await Promise.all([reads.regulars(net, 8), reads.stats(net)]);
+    set({ regulars: patrons, stats });
   } catch {
     /* the next poll tries again */
   }
@@ -78,7 +108,14 @@ function fallBack() {
 function runDemo() {
   const tick = () => {
     const now = demoNow();
-    set({ now, plays: ordered(now), songs: demoSongs, loaded: true });
+    set({
+      now,
+      plays: ordered(now),
+      songs: demoSongs,
+      feed: [],
+      regulars: [],
+      loaded: true,
+    });
   };
   tick();
   timers.push(window.setInterval(tick, 1000));
@@ -99,7 +136,10 @@ export function startRoom() {
   }
   // The house rotation needs only the clock, so the room plays from the
   // first frame; paid plays merge in when the chain answers.
-  set({ plays: withHouse(paid), songs: state.songs.length ? state.songs : demoSongs });
+  set({
+    plays: withHouse(paid),
+    songs: state.songs.length ? state.songs : demoSongs,
+  });
   pollChain(src);
   pollSongs(src);
   timers.push(window.setInterval(() => pollChain(src), 3000));

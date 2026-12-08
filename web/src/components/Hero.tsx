@@ -64,13 +64,16 @@ export function Hero({ theme }: { theme: "night" | "day" }) {
     <section className="hero" id="jukebox">
       <div className="sheet">
         <p className="intro">
-          <b>A jukebox for everyone on gno.land.</b> Drop a coin and the whole room hears your song, bar for bar, at the same moment.
-          The coin goes to the people who wrote it.
+          <b>A jukebox for everyone on gno.land.</b> Drop a coin and the whole room hears your song, bar for bar, at the same
+          moment. The coin goes to the people who wrote it.
         </p>
         {shown ? <NowCard play={shown} live={!!playing} t={t} /> : <Quiet />}
       </div>
       <div className="stage">
-        <canvas ref={canvas} aria-label="The jukebox deck: queued records wait on the left post, the playing record turns on the platter" />
+        <canvas
+          ref={canvas}
+          aria-label="The jukebox deck: queued records wait on the left post, the playing record turns on the platter"
+        />
         <div className="stack-count" ref={caption} style={{ opacity: waiting > 0 && !swapping ? 1 : 0 }}>
           <b>{next[playing ? 0 : 1]?.title ?? ""}</b>
           <span className="mono">{waiting > 1 ? `up next · ${waiting - 1} more after it` : "up next"}</span>
@@ -112,8 +115,28 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
         {play.title}
       </motion.h1>
       <div className="by">
-        by <a href={`/composer/${play.composer}`}>{who(play.name, play.composer)}</a> · <a href={`/song/${play.song}`}>selection {code(play.song)}</a>
+        by <a href={`/composer/${play.composer}`}>{who(play.name, play.composer)}</a> ·{" "}
+        <a href={`/song/${play.song}`}>selection {code(play.song)}</a>
       </div>
+      {play.note && (
+        <motion.p
+          key={`d${play.start}`}
+          className="now-dedic"
+          initial={{ opacity: 0, y: 10, rotate: -2.5 }}
+          animate={{ opacity: 1, y: 0, rotate: -1 }}
+          transition={{
+            type: "spring",
+            stiffness: 160,
+            damping: 16,
+            delay: 0.25,
+          }}
+        >
+          <span className="now-dedic-text">“{play.note}”</span>
+          <span className="mono now-dedic-from">
+            {live ? "dedicated by" : "from"} <a href={`/composer/${play.patron}`}>{who(play.patronName ?? "", play.patron)}</a>
+          </span>
+        </motion.p>
+      )}
       <dl className="specs">
         <div>
           <dt>Key</dt>
@@ -145,7 +168,15 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
         </div>
         <div>
           <dt>Paid for by</dt>
-          <dd>{play.house ? "Nobody yet. The house plays for free until someone does" : play.patron ? who("", play.patron) : "a patron"}</dd>
+          <dd>
+            {play.house ? (
+              "Nobody yet. The house plays for free until someone does"
+            ) : play.patron ? (
+              <a href={`/composer/${play.patron}`}>{who(play.patronName ?? "", play.patron)}</a>
+            ) : (
+              "a patron"
+            )}
+          </dd>
         </div>
         <div>
           <dt>The coin</dt>

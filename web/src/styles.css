@@ -3164,3 +3164,514 @@ a.node:hover .node-disc {
 .ts-acts .coin-btn {
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------ dedications */
+
+/* The line a patron writes on the coin. */
+.dedic {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dedic-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dedic-label {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.dedic-field input {
+  width: 100%;
+  padding: 12px 58px 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 16px/1.3 var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  transition: box-shadow 0.3s;
+}
+
+.dedic-field input::placeholder {
+  color: var(--ink-3);
+}
+
+.dedic-field input:focus {
+  outline: 0;
+  box-shadow: inset 0 0 0 2px var(--brass);
+}
+
+.dedic-count {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  font-size: 10px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+.dedic-count.near {
+  color: var(--brass);
+}
+
+.dedic-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dedic-ideas button {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font: 500 12.5px var(--text);
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transition:
+    color 0.3s,
+    box-shadow 0.3s,
+    transform 0.5s var(--spring);
+}
+
+.dedic-ideas button:hover {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.dedic-ideas button:active {
+  transform: scale(0.94);
+}
+
+.dedic-sent {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--brass);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* The dedication on the record that's playing: a slip of paper by the
+   platter. */
+.now-dedic {
+  align-self: flex-start;
+  max-width: min(100%, 440px);
+  margin: 4px 0 2px;
+  padding: 12px 16px 11px;
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow:
+    inset 4px 0 0 var(--vinyl),
+    0 14px 28px -18px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform-origin: 0 50%;
+}
+
+.now-dedic-text {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.now-dedic-from {
+  font-size: 10.5px;
+  color: #6b5844;
+}
+
+.now-dedic-from a {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------ at the bar */
+
+.bar-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+
+/* The room's tab, on the same paper as the title strips. */
+.tab {
+  position: relative;
+  padding: 22px 26px 18px;
+  background: var(--card);
+  color: var(--card-ink);
+  border-radius: 4px;
+  box-shadow: 0 30px 50px -34px rgba(0, 0, 0, 0.75);
+  /* a torn top edge */
+  -webkit-mask: radial-gradient(circle 5px at 9px 0, transparent 98%, #000) -9px 0 / 18px 100%;
+  mask: radial-gradient(circle 5px at 9px 0, transparent 98%, #000) -9px 0 / 18px 100%;
+}
+
+.tab-head {
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1.5px dashed #c9b593;
+  font-size: 11px;
+  color: #6b5844;
+}
+
+.tab-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tab-line {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid #e2d3b6;
+}
+
+.tab-line:last-child {
+  border-bottom: 0;
+}
+
+.tab-disc {
+  grid-row: span 2;
+  align-self: start;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--c) 0 30%, #0e0a07 31% 34%, transparent 35%),
+    repeating-radial-gradient(circle, #15100c 0 1.2px, #2a2018 1.2px 2.4px);
+}
+
+.tab-line.k-claim .tab-disc {
+  background: radial-gradient(circle at 35% 35%, #f6d48a, #c98d2a 60%, #8a5a12);
+}
+
+.tab-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.tab-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tab-what a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tab-who {
+  font-weight: 600;
+}
+
+.tab-song {
+  font-weight: 600;
+  background: linear-gradient(var(--c), var(--c)) 0 100% / 100% 2px no-repeat;
+  padding-bottom: 1px;
+}
+
+.tab-what a:hover {
+  color: #000;
+}
+
+/* The dotted leader to the amount, as on a printed bill. */
+.tab-dots {
+  flex: 1;
+  min-width: 18px;
+  height: 1em;
+  background: radial-gradient(circle, #a8916f 0.9px, transparent 1.2px) 0 85% / 7px 6px repeat-x;
+}
+
+.tab-amt {
+  flex: none;
+  font-size: 12px;
+  color: var(--card-ink);
+}
+
+.tab-when {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 10px;
+  color: #8a7660;
+  white-space: nowrap;
+}
+
+.tab-note {
+  grid-column: 2 / 4;
+  margin-top: 6px;
+  padding: 7px 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c) 13%, #fff9ee);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tab-line.house {
+  color: #6b5844;
+}
+
+.tab-line.mine .tab-who {
+  background: color-mix(in srgb, var(--brass) 30%, transparent);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.tab-empty {
+  margin: 14px 0 6px;
+  color: #6b5844;
+  line-height: 1.5;
+}
+
+.tab-more {
+  margin-top: 10px;
+  border: 0;
+  padding: 8px 0 0;
+  background: none;
+  color: var(--card-ink);
+  font: 600 13.5px var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The regulars, on coasters scattered along the bar. */
+.regulars-head {
+  margin: 0 0 18px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.coasters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 14px;
+}
+
+.coaster {
+  --turn: 0deg;
+  position: relative;
+  width: 172px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 22px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow:
+    inset 0 0 0 7px var(--card),
+    inset 0 0 0 9px var(--c),
+    inset 0 0 0 12px var(--card),
+    inset 0 0 0 13px color-mix(in srgb, var(--c) 55%, transparent),
+    0 18px 30px -20px rgba(0, 0, 0, 0.8);
+  transform: rotate(var(--turn));
+}
+
+.coaster.tilt {
+  transform: perspective(600px) rotate(var(--turn)) rotateX(var(--rx)) rotateY(var(--ry));
+}
+
+.coaster-rank {
+  font-size: 9.5px;
+  color: color-mix(in srgb, var(--c) 70%, #22180f);
+}
+
+.coaster-name {
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.coaster-line {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4a3a2a;
+}
+
+.coaster-sum {
+  margin-top: 2px;
+  font-size: 10.5px;
+}
+
+.coaster.mine {
+  outline: 2px solid var(--brass);
+  outline-offset: 4px;
+}
+
+.coaster.blank {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  border: 1.5px dashed var(--line-2);
+  transform: rotate(3deg);
+  transition:
+    border-color 0.3s,
+    transform 0.6s var(--spring);
+}
+
+.coaster.blank .coaster-line {
+  color: var(--ink-2);
+}
+
+.coaster.blank:hover {
+  border-color: var(--brass);
+  transform: rotate(0deg);
+}
+
+@media (max-width: 900px) {
+  .bar-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+
+  .tab {
+    padding: 20px 16px 14px;
+  }
+
+  /* On a phone the sentence gets the full width; the amount and the time
+     sit under it. */
+  .tab-line {
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+
+  .tab-disc {
+    grid-row: span 3;
+  }
+
+  .tab-text {
+    display: contents;
+  }
+
+  .tab-what {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+
+  .tab-dots {
+    display: none;
+  }
+
+  .tab-amt,
+  .tab-when {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 3px;
+    font-size: 10.5px;
+  }
+
+  .tab-amt {
+    justify-self: start;
+  }
+
+  .tab-when {
+    justify-self: end;
+  }
+
+  .tab-note {
+    grid-column: 2;
+    grid-row: 3;
+    font-size: 15px;
+  }
+
+  .coasters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 4px 18px;
+    margin: 0 -4px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .coaster {
+    flex: none;
+    width: 150px;
+    scroll-snap-align: start;
+  }
+
+  .now-dedic-text {
+    font-size: 16px;
+  }
+}
+
+/* A composer's own coins, under their ledger. */
+.ledger-note {
+  margin: 18px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+
+.ledger-note .mono {
+  font-size: 10.5px;
+  color: var(--brass);
+}
+
+/* Dedications on a song's page: slips of paper pinned by the record. */
+.slips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.slip {
+  --turn: 0deg;
+  margin: 0;
+  max-width: 340px;
+  padding: 14px 18px 12px;
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--card-ink);
+  box-shadow:
+    inset 4px 0 0 var(--brass),
+    0 14px 28px -18px rgba(0, 0, 0, 0.8);
+  transform: rotate(var(--turn));
+}
+
+.slip blockquote {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.slip figcaption {
+  font-size: 10.5px;
+  color: #6b5844;
+}
+
+.slip figcaption a {
+  color: inherit;
+}

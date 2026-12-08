@@ -1,4 +1,4 @@
-import type { Now, Song } from "./tune";
+import type { FeedEvent, Now, Regular, Song } from "./tune";
 
 export type Net = "onyx" | "local";
 export type Source = Net | "demo";
@@ -18,7 +18,7 @@ export const NETS: Record<Net, { rpc: string; chainId: string; gnoweb: string; l
   },
 };
 
-export const PKG: string = import.meta.env.VITE_PKG || "gno.land/r/nym-jukebox777/jukebox";
+export const PKG: string = import.meta.env.VITE_PKG || "gno.land/r/nym-jukebox777/jukebox/v2";
 
 /** ?net=local|onyx|demo, else Onyx with a demo fallback. */
 export function wantedSource(): Source {
@@ -65,7 +65,12 @@ export async function gasPrice(net: Net): Promise<number> {
     const res = await fetch(NETS[net].rpc, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "auth/gasprice", data: "" } }),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "abci_query",
+        params: { path: "auth/gasprice", data: "" },
+      }),
     });
     const base = (await res.json())?.result?.response?.ResponseBase;
     const gp = JSON.parse(unb64(base.Data)) as { gas: string; price: string };
@@ -89,7 +94,17 @@ export const reads = {
       name: string;
       claimable: number;
       earned: number;
+      played?: number;
+      tipped?: number;
+      spent?: number;
+      last?: number;
       songs: Song[];
+    },
+  feed: async (net: Net, limit = 40) => JSON.parse(await qeval(net, `FeedJSON(${limit})`)) as FeedEvent[],
+  regulars: async (net: Net, limit = 8) =>
+    JSON.parse(await qeval(net, `PatronsJSON(${limit})`)) as {
+      total: number;
+      patrons: Regular[];
     },
   stats: async (net: Net) =>
     JSON.parse(await qeval(net, "StatsJSON()")) as {
@@ -100,5 +115,6 @@ export const reads = {
       queuePrice: number;
       minTip: number;
       remixShare: number;
+      patrons?: number;
     },
 };

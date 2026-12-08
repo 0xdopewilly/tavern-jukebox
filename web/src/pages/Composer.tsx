@@ -9,7 +9,16 @@ import { openClaim } from "../components/actions";
 import { Arrive, Rise, useTilt } from "../components/motion";
 import { Pixel } from "../components/Pixel";
 
-type Info = { address: string; name: string; claimable: number; earned: number; songs: Song[] };
+type Info = {
+  address: string;
+  name: string;
+  claimable: number;
+  earned: number;
+  played?: number;
+  tipped?: number;
+  spent?: number;
+  songs: Song[];
+};
 
 const KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -94,6 +103,14 @@ export function ComposerPage({ addr }: { addr: string }) {
               )}
             </div>
           </section>
+          {(info.played || info.tipped) && !house ? (
+            <p className="ledger-note">
+              <span className="mono">At the bar</span>
+              {mine ? "You've" : "They've"} played {info.played} song{info.played === 1 ? "" : "s"} for the room
+              {info.tipped ? ` and left ${info.tipped} tip${info.tipped === 1 ? "" : "s"}` : ""}, {gnot(info.spent ?? 0)} GNOT in
+              all, every coin of it to composers.
+            </p>
+          ) : null}
 
           <section className="section tight">
             <div className="section-head">

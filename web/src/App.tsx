@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "motion/react";
+import { AtTheBar } from "./components/AtTheBar";
 import { Hero } from "./components/Hero";
 import { LampWall } from "./components/LampWall";
 import { MiniPlayer } from "./components/MiniPlayer";
@@ -28,13 +29,14 @@ const NAV = [
   ["jukebox", "Jukebox", "/"],
   ["wall", "Lamp wall", "/#wall"],
   ["night", "Tonight", "/#night"],
+  ["bar", "The bar", "/#bar"],
   ["selections", "Selections", "/#selections"],
   ["studio", "Studio", "/studio"],
   ["docs", "Docs", "/docs"],
 ] as const;
 
 // The home page's sections, top to bottom; each has its own pill.
-const HOME_SECTIONS = ["jukebox", "wall", "night", "selections"];
+const HOME_SECTIONS = ["jukebox", "wall", "night", "bar", "selections"];
 
 export function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("tj-theme") as Theme) || "night");
@@ -55,7 +57,14 @@ export function App() {
   }, [routeKey, route]);
 
   useEffect(() => {
-    const names: Record<Route["name"], string> = { home: "", song: "A record", studio: "Studio", composer: "Composer", docs: "How it works", missing: "Not here" };
+    const names: Record<Route["name"], string> = {
+      home: "",
+      song: "A record",
+      studio: "Studio",
+      composer: "Composer",
+      docs: "How it works",
+      missing: "Not here",
+    };
     const n = names[route.name];
     document.title = n ? `${n} · Tavern Jukebox` : "Tavern Jukebox · a shared jukebox on gno.land";
   }, [route]);
@@ -104,26 +113,45 @@ export function App() {
   const pill = useRef<HTMLElement>(null);
 
   const here =
-    route.name === "home" ? spy : route.name === "studio" ? "studio" : route.name === "docs" ? "docs" : route.name === "missing" ? "" : "selections";
+    route.name === "home"
+      ? spy
+      : route.name === "studio"
+        ? "studio"
+        : route.name === "docs"
+          ? "docs"
+          : route.name === "missing"
+            ? ""
+            : "selections";
 
   useEffect(() => {
     const nav = pill.current;
     const lit = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
     if (!nav || !lit || nav.scrollWidth <= nav.clientWidth) return;
-    nav.scrollTo({ left: lit.offsetLeft - (nav.clientWidth - lit.offsetWidth) / 2, behavior: "smooth" });
+    nav.scrollTo({
+      left: lit.offsetLeft - (nav.clientWidth - lit.offsetWidth) / 2,
+      behavior: "smooth",
+    });
   }, [here]);
 
   // Lights: the new theme spreads out from the pull chain like lamp light.
   const toggle = (x: number, y: number) => {
     const next: Theme = theme === "night" ? "day" : "night";
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
     if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return setTheme(next);
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     const vt = doc.startViewTransition(() => flushSync(() => setTheme(next)));
     vt.ready.then(() => {
       document.documentElement.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-        { duration: 900, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" },
+        {
+          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`],
+        },
+        {
+          duration: 900,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
       );
     });
   };
@@ -149,14 +177,23 @@ export function App() {
         <nav className="pill" aria-label="Sections" ref={pill}>
           {NAV.map(([id, label, href]) => (
             <a key={id} href={href} aria-current={here === id ? "page" : undefined}>
-              {here === id && <motion.span layoutId="here" className="here" transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
+              {here === id && (
+                <motion.span layoutId="here" className="here" transition={{ type: "spring", stiffness: 380, damping: 30 }} />
+              )}
               {label}
             </a>
           ))}
         </nav>
         <div className="top-right">
-          <button className="btn ghost" onClick={onConnect} disabled={wallet.busy} title={wallet.address ? "Your shelf" : undefined}>
-            {wallet.address ? short(wallet.address) : (
+          <button
+            className="btn ghost"
+            onClick={onConnect}
+            disabled={wallet.busy}
+            title={wallet.address ? "Your shelf" : undefined}
+          >
+            {wallet.address ? (
+              short(wallet.address)
+            ) : (
               <span>
                 Connect<span className="wide-only"> Adena</span>
               </span>
@@ -174,6 +211,7 @@ export function App() {
             {room.note && <p className="banner">{room.note}</p>}
             <LampWall />
             <NightStrip />
+            <AtTheBar />
             <Selections />
           </>
         ) : route.name === "song" ? (
@@ -202,9 +240,7 @@ export function App() {
             </a>
           )}
         </nav>
-        <span>
-          {room.source === "demo" ? "Demo room" : NETS[room.source].label} · no house cut, no admin
-        </span>
+        <span>{room.source === "demo" ? "Demo room" : NETS[room.source].label} · no house cut, no admin</span>
       </footer>
       <MiniPlayer />
       <StackBar />

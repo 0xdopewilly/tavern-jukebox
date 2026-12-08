@@ -43,7 +43,11 @@ function TxFlow(f: Flow) {
   async function run() {
     if (source === "demo") return;
     if (f.coin && coin.current) {
-      animate(coin.current, { y: [0, 34, 40], rotateX: [0, 360, 540], opacity: [1, 1, 0] }, { duration: 0.55, ease: [0.5, 0, 0.75, 0] });
+      animate(
+        coin.current,
+        { y: [0, 34, 40], rotateX: [0, 360, 540], opacity: [1, 1, 0] },
+        { duration: 0.55, ease: [0.5, 0, 0.75, 0] },
+      );
       setTimeout(() => engine.clink(), 360);
     }
     setStep("wait");
@@ -69,7 +73,13 @@ function TxFlow(f: Flow) {
   return (
     <div className={`flow step-${step}`}>
       <p className="mono kicker">{f.kicker}</p>
-      <Rise as="h3" className="flow-title" text={step === "done" ? "Done." : step === "wait" ? "Over to the chain…" : f.title} key={step} spread={0.25} />
+      <Rise
+        as="h3"
+        className="flow-title"
+        text={step === "done" ? "Done." : step === "wait" ? "Over to the chain…" : f.title}
+        key={step}
+        spread={0.25}
+      />
       {step === "done" ? (
         <div className="flow-after">{after}</div>
       ) : (
@@ -86,16 +96,22 @@ function TxFlow(f: Flow) {
           {step === "fail" && <p className="flow-err">{err}</p>}
           {source === "demo" ? (
             <p className="hint">
-              This is the demo room, so nothing is sent. Open the site without <span className="mono">?net=demo</span> to do
-              this for real on Onyx.
+              This is the demo room, so nothing is sent. Open the site without <span className="mono">?net=demo</span> to do this
+              for real on Onyx.
             </p>
           ) : !hasAdena() && f.steps.length === 1 ? (
             <div className="flow-acts">
-              <a className="btn brass" href={txlink(source, f.steps[0].func, f.steps[0].named, f.steps[0].send)} target="_blank" rel="noreferrer">
+              <a
+                className="btn brass"
+                href={txlink(source, f.steps[0].func, f.steps[0].named, f.steps[0].send)}
+                target="_blank"
+                rel="noreferrer"
+              >
                 Do it on gnoweb
               </a>
               <p className="hint">
-                No Adena wallet in this browser. gnoweb opens the same call, ready to sign with <span className="mono">gnokey</span>.
+                No Adena wallet in this browser. gnoweb opens the same call, ready to sign with{" "}
+                <span className="mono">gnokey</span>.
               </p>
             </div>
           ) : !hasAdena() ? (
@@ -124,7 +140,9 @@ function TxFlow(f: Flow) {
                 )}
                 {step === "fail" ? "Try again" : step === "wait" ? "Waiting for the chain" : f.cta}
               </button>
-              <span className="mono">{wallet.address ? `from ${wallet.address.slice(0, 8)}…` : "Adena will ask you to connect"}</span>
+              <span className="mono">
+                {wallet.address ? `from ${wallet.address.slice(0, 8)}…` : "Adena will ask you to connect"}
+              </span>
             </div>
           )}
         </>
@@ -142,13 +160,56 @@ function friendly(m: string) {
   return m.length > 220 ? `${m.slice(0, 220)}…` : m;
 }
 
-const queueStep = (id: number, title: string): TxStep => ({
+const queueStep = (id: number, title: string, note = ""): TxStep => ({
   func: "Queue",
-  args: [String(id)],
+  args: [String(id), note],
   send: PRICE,
-  named: { id: String(id) },
+  named: { id: String(id), note },
   label: `${code(id)} ${title}`,
 });
+
+// The realm takes up to 80 bytes of printable text. Characters it would
+// refuse (controls, bidi overrides, zero-width) are dropped as you type.
+const NOTE_BYTES = 80;
+const enc = new TextEncoder();
+const UNPRINTABLE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+function cleanNote(v: string) {
+  let out = v.replace(UNPRINTABLE, "");
+  while (enc.encode(out).length > NOTE_BYTES) out = Array.from(out).slice(0, -1).join("");
+  return out;
+}
+
+/** The line a patron writes on the coin: who it's for, shown to the room. */
+function Dedication(p: { value: string; onChange: (v: string) => void; label: string; placeholder: string; ideas: string[] }) {
+  const { busy } = useSheet();
+  const used = enc.encode(p.value).length;
+  return (
+    <div className="dedic">
+      <label className="dedic-field">
+        <span className="mono dedic-label">{p.label}</span>
+        <input
+          value={p.value}
+          onChange={(e) => p.onChange(cleanNote(e.target.value))}
+          placeholder={p.placeholder}
+          disabled={busy}
+          maxLength={NOTE_BYTES}
+          enterKeyHint="done"
+          aria-describedby="dedic-count"
+        />
+        <span id="dedic-count" className={`mono dedic-count ${used > NOTE_BYTES - 10 ? "near" : ""}`}>
+          {used}/{NOTE_BYTES}
+        </span>
+      </label>
+      <div className="dedic-ideas" aria-label="Ideas">
+        {p.ideas.map((i) => (
+          <button key={i} type="button" onClick={() => p.onChange(cleanNote(i))} disabled={busy}>
+            {i}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /** When a song queued now would start. */
 function startsIn() {
@@ -161,10 +222,25 @@ function startsIn() {
 }
 
 export function openQueue(s: { id: number; title: string; keyIndex: number; parentTitle?: string }) {
-  openSheet(
+  openSheet(<QueueFlow {...s} />);
+}
+
+function QueueFlow(s: { id: number; title: string; keyIndex: number; parentTitle?: string }) {
+  const [note, setNote] = useState("");
+  const said = note.trim();
+  return (
     <TxFlow
       kicker={`Selection ${code(s.id)}`}
       title={s.title}
+      intro={
+        <Dedication
+          value={note}
+          onChange={setNote}
+          label="Dedicate it (optional)"
+          placeholder="for Ada, happy birthday"
+          ideas={["for the whole bar", "happy birthday!", "one more for the road"]}
+        />
+      }
       rows={[
         ["You pay", "1 GNOT"],
         ["It goes to", s.parentTitle ? `80% to its composer, 20% up to “${s.parentTitle}”` : "All of it to the composer"],
@@ -172,11 +248,16 @@ export function openQueue(s: { id: number; title: string; keyIndex: number; pare
       ]}
       cta="Drop the coin · 1 GNOT"
       coin
-      steps={[queueStep(s.id, s.title)]}
+      steps={[queueStep(s.id, s.title, said)]}
       done={() => (
         <>
           <p className="flow-big">“{s.title}” is on the stack.</p>
-          <p className="hint">Watch it lift onto the platter when its turn comes. Keep the sound on and you'll hear it with everyone else.</p>
+          {said && <p className="dedic-sent">“{said}”</p>}
+          <p className="hint">
+            Watch it lift onto the platter when its turn comes.
+            {said ? " Your dedication shows to everyone while it plays." : ""} Keep the sound on and you'll hear it with everyone
+            else.
+          </p>
           <div className="flow-acts">
             <button
               className="btn solid"
@@ -190,7 +271,7 @@ export function openQueue(s: { id: number; title: string; keyIndex: number; pare
           </div>
         </>
       )}
-    />,
+    />
   );
 }
 
@@ -200,27 +281,50 @@ export function openTip(s: { id: number; title: string }) {
 
 function TipFlow(s: { id: number; title: string }) {
   const [amt, setAmt] = useState(500_000);
+  const [note, setNote] = useState("");
+  const said = note.trim();
   return (
     <TxFlow
       key={amt}
       kicker="A tip for the composer"
       title={s.title}
       intro={
-        <div className="chips" role="radiogroup" aria-label="Tip amount">
-          {[100_000, 500_000, 1_000_000, 5_000_000].map((a) => (
-            <button key={a} role="radio" aria-checked={a === amt} className={a === amt ? "on" : ""} onClick={() => setAmt(a)}>
-              {gnot(a)} GNOT
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="chips" role="radiogroup" aria-label="Tip amount">
+            {[100_000, 500_000, 1_000_000, 5_000_000].map((a) => (
+              <button key={a} role="radio" aria-checked={a === amt} className={a === amt ? "on" : ""} onClick={() => setAmt(a)}>
+                {gnot(a)} GNOT
+              </button>
+            ))}
+          </div>
+          <Dedication
+            value={note}
+            onChange={setNote}
+            label="Leave a note (optional)"
+            placeholder="that bassline, though"
+            ideas={["that bassline, though", "play it again!", "made my night"]}
+          />
+        </>
       }
       rows={[
         ["You send", `${gnot(amt)} GNOT`],
         ["It goes to", "The composer, with 20% passed up if it's a remix"],
       ]}
       cta={`Tip ${gnot(amt)} GNOT`}
-      steps={[{ func: "Tip", args: [String(s.id)], send: amt, named: { id: String(s.id) } }]}
-      done={() => <p className="flow-big">Tipped. They can claim it whenever they like.</p>}
+      steps={[
+        {
+          func: "Tip",
+          args: [String(s.id), said],
+          send: amt,
+          named: { id: String(s.id), note: said },
+        },
+      ]}
+      done={() => (
+        <>
+          <p className="flow-big">Tipped. They can claim it whenever they like.</p>
+          {said && <p className="dedic-sent">“{said}”</p>}
+        </>
+      )}
     />
   );
 }
@@ -239,8 +343,20 @@ export function openPress(p: { title: string; tune: Tune; parent?: { id: number;
       cta="Press it"
       steps={[
         p.parent
-          ? { func: "Remix", args: [String(p.parent.id), p.title, p.tune.text], named: { parent: String(p.parent.id), title: p.title, text: p.tune.text } }
-          : { func: "Publish", args: [p.title, p.tune.text], named: { title: p.title, text: p.tune.text } },
+          ? {
+              func: "Remix",
+              args: [String(p.parent.id), p.title, p.tune.text],
+              named: {
+                parent: String(p.parent.id),
+                title: p.title,
+                text: p.tune.text,
+              },
+            }
+          : {
+              func: "Publish",
+              args: [p.title, p.tune.text],
+              named: { title: p.title, text: p.tune.text },
+            },
       ]}
       done={async () => {
         const { source } = roomNow();
@@ -258,7 +374,9 @@ export function openPress(p: { title: string; tune: Tune; parent?: { id: number;
               <span className="pressed-disc" />
               <span className="pressed-label">{id ? code(id) : "new"}</span>
             </div>
-            <p className="flow-big">“{p.title}” is pressed{id ? ` as selection ${code(id)}` : ""}.</p>
+            <p className="flow-big">
+              “{p.title}” is pressed{id ? ` as selection ${code(id)}` : ""}.
+            </p>
             <div className="flow-acts">
               {id > 0 && (
                 <button
@@ -272,7 +390,17 @@ export function openPress(p: { title: string; tune: Tune; parent?: { id: number;
                 </button>
               )}
               {id > 0 && (
-                <button className="btn ghost" onClick={() => openQueue({ id, title: p.title, keyIndex: p.tune.keyIndex, parentTitle: p.parent?.title })}>
+                <button
+                  className="btn ghost"
+                  onClick={() =>
+                    openQueue({
+                      id,
+                      title: p.title,
+                      keyIndex: p.tune.keyIndex,
+                      parentTitle: p.parent?.title,
+                    })
+                  }
+                >
                   Play it for the room · 1 GNOT
                 </button>
               )}
@@ -311,6 +439,8 @@ function StackFlow() {
   const { busy } = useSheet();
   const { songs, now } = roomNow();
   const [sent, setSent] = useState<Pick[] | null>(null);
+  const [note, setNote] = useState("");
+  const said = note.trim();
   const picks = sent ?? live;
   const n = picks.length;
 
@@ -341,50 +471,73 @@ function StackFlow() {
       kicker="Your stack"
       title={n === 1 ? "One record, one signature" : `${n} records, one signature`}
       intro={
-        <ol className="stack-list">
-          {picks.map((p, i) => (
-            <li key={p.id} style={{ ["--c" as string]: vinyl(p.keyIndex, p.depth) }}>
-              <span className="stack-disc" />
-              <span className="stack-text">
-                <b>{p.title}</b>
-                <span className="mono">
-                  {code(p.id)} · starts in about {clock(when[i])}
+        <>
+          <ol className="stack-list">
+            {picks.map((p, i) => (
+              <li key={p.id} style={{ ["--c" as string]: vinyl(p.keyIndex, p.depth) }}>
+                <span className="stack-disc" />
+                <span className="stack-text">
+                  <b>{p.title}</b>
+                  <span className="mono">
+                    {code(p.id)} · starts in about {clock(when[i])}
+                  </span>
                 </span>
-              </span>
-              {!sent && (
-                <span className="stack-tools">
-                  <button onClick={() => moveInStack(p.id, -1)} disabled={busy || i === 0} aria-label={`Play ${p.title} earlier`}>
-                    ↑
-                  </button>
-                  <button onClick={() => moveInStack(p.id, 1)} disabled={busy || i === n - 1} aria-label={`Play ${p.title} later`}>
-                    ↓
-                  </button>
-                  <button onClick={() => removeFromStack(p.id)} disabled={busy} aria-label={`Take ${p.title} off`}>
-                    ×
-                  </button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+                {!sent && (
+                  <span className="stack-tools">
+                    <button
+                      onClick={() => moveInStack(p.id, -1)}
+                      disabled={busy || i === 0}
+                      aria-label={`Play ${p.title} earlier`}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      onClick={() => moveInStack(p.id, 1)}
+                      disabled={busy || i === n - 1}
+                      aria-label={`Play ${p.title} later`}
+                    >
+                      ↓
+                    </button>
+                    <button onClick={() => removeFromStack(p.id)} disabled={busy} aria-label={`Take ${p.title} off`}>
+                      ×
+                    </button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+          <Dedication
+            value={note}
+            onChange={setNote}
+            label={n > 1 ? "Dedicate the stack (optional)" : "Dedicate it (optional)"}
+            placeholder="for everyone at table four"
+            ideas={["for the whole bar", "happy birthday!", "for the night shift"]}
+          />
+        </>
       }
       rows={[
         ["You pay", `${n} GNOT, in one transaction`],
         ["It goes to", "Each record's composer, with 20% up the line for remixes"],
-        ["All or none", n > room ? `The queue only has room for ${room} more right now` : "If one can't be queued, none are, and nothing is spent"],
+        [
+          "All or none",
+          n > room
+            ? `The queue only has room for ${room} more right now`
+            : "If one can't be queued, none are, and nothing is spent",
+        ],
       ]}
       cta={`Drop ${n} coin${n > 1 ? "s" : ""} · ${n} GNOT`}
       coin
-      steps={picks.map((p) => queueStep(p.id, p.title))}
+      steps={picks.map((p) => queueStep(p.id, p.title, said))}
       done={() => {
         setSent(picks);
         clearStack();
         return (
           <>
-            <p className="flow-big">
-              {n === 1 ? "Your record is" : `All ${n} records are`} on the stack, back to back.
+            <p className="flow-big">{n === 1 ? "Your record is" : `All ${n} records are`} on the stack, back to back.</p>
+            {said && <p className="dedic-sent">“{said}”</p>}
+            <p className="hint">
+              The first starts in about {clock(Math.max(0, when[0]))}. Keep the sound on and the room hears them with you.
             </p>
-            <p className="hint">The first starts in about {clock(Math.max(0, when[0]))}. Keep the sound on and the room hears them with you.</p>
             <div className="flow-acts">
               <button
                 className="btn solid"
