@@ -11,7 +11,7 @@ import (
 )
 
 // StudioURL is the web studio, where songs are written and heard.
-const StudioURL = "https://gno-jukebox.vercel.app"
+const StudioURL = "https://tavern-jukebox.vercel.app"
 
 // Render draws the jukebox for gnoweb:
 //
@@ -53,7 +53,7 @@ func renderHome() string {
 		s := mustSong(playing.Song)
 		b.WriteString("### " + songLink(s) + "\n\n")
 		b.WriteString("by " + composerLink(s.Composer) + " · queued by " + short(playing.Patron) + "\n\n")
-		b.WriteString(s.Tune.ScoreMarkdown("Score of "+safeTitle(s), tune.DefaultPalette) + "\n\n")
+		b.WriteString(s.Tune.ScoreMarkdown("Score of "+safeTitle(s), pressing(s.Tune.Key)) + "\n\n")
 		loop := int((now-playing.Start)/s.Tune.LoopMs()) + 1
 		if loop > LoopsPerPlay {
 			loop = LoopsPerPlay
@@ -119,10 +119,11 @@ func renderSong(id int) string {
 		line += " · a remix of " + songLink(mustSong(s.Parent))
 	}
 	b.WriteString(line + "\n\n")
-	b.WriteString(s.Tune.ScoreMarkdown("Score of "+safeTitle(s), tune.DefaultPalette) + "\n\n")
+	b.WriteString(s.Tune.ScoreMarkdown("Score of "+safeTitle(s), pressing(s.Tune.Key)) + "\n\n")
 	b.WriteString(button(queueURL(s.ID), "Queue it · 1 GNOT") + "\n")
 	b.WriteString(button(tipURL(s.ID), "Tip · 0.1 GNOT") + "\n")
-	b.WriteString(button(StudioURL+"/remix/"+strconv.Itoa(s.ID), "Remix it in the studio") + "\n\n")
+	b.WriteString(button(StudioURL+"/song/"+strconv.Itoa(s.ID), "Hear it in the studio") + "\n")
+	b.WriteString(button(StudioURL+"/remix/"+strconv.Itoa(s.ID), "Remix it") + "\n\n")
 
 	b.WriteString("| Tempo | Key | Plays | Tips | Paid in | From remixes | Remixes |\n|---|---|---|---|---|---|---|\n")
 	b.WriteString("| " + strconv.Itoa(s.Tune.BPM) + " bpm | " + tune.KeyName(s.Tune.Key) + " " + tune.ScaleLabel(s.Tune.Scale) +
@@ -296,4 +297,21 @@ func duration(ms int64) string {
 
 func meter(n, total int) string {
 	return strings.Repeat("▮", n) + strings.Repeat("▯", total-n)
+}
+
+// vinyl is the colour each key is pressed in, shared with the web studio.
+var vinyl = []string{
+	"#d9482b", "#1f6f8b", "#e3a72f", "#8a2f3f", "#2f5e9e", "#e57f5b",
+	"#a0743a", "#3d7a4f", "#5b4a8e", "#b84a2a", "#2a8c8c", "#cf5f86",
+}
+
+// pressing returns the score palette for a song in key k: the melody takes
+// the colour of its vinyl.
+func pressing(k int) tune.Palette {
+	p := tune.DefaultPalette
+	if k >= 0 && k < len(vinyl) {
+		p.Lead = vinyl[k]
+		p.Accent = vinyl[k]
+	}
+	return p
 }
