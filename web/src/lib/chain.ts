@@ -59,6 +59,23 @@ export async function qeval(net: Net, expr: string, signal?: AbortSignal): Promi
   return unwrap(unb64(base.Data));
 }
 
+/** The chain's going gas price, in ugnot per unit of gas. */
+export async function gasPrice(net: Net): Promise<number> {
+  try {
+    const res = await fetch(NETS[net].rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "auth/gasprice", data: "" } }),
+    });
+    const base = (await res.json())?.result?.response?.ResponseBase;
+    const gp = JSON.parse(unb64(base.Data)) as { gas: string; price: string };
+    const per = parseInt(gp.price, 10) / Number(gp.gas);
+    return per > 0 && Number.isFinite(per) ? per : 0.001;
+  } catch {
+    return 0.001; // Onyx's floor: 1 ugnot per 1000 gas
+  }
+}
+
 const q = (s: string) => JSON.stringify(s);
 
 export const reads = {

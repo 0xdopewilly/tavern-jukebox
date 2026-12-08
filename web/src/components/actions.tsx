@@ -5,11 +5,12 @@ import { reads } from "../lib/chain";
 import { vinyl } from "../lib/palette";
 import { code, refreshRoom, roomNow } from "../lib/room";
 import { go } from "../lib/router";
+import { clearStack, moveInStack, removeFromStack, useStack, type Pick } from "../lib/crate";
 import { gnot, type Tune } from "../lib/tune";
-import { call, connect, hasAdena, txlink, useWallet } from "../lib/wallet";
+import { callMany, connect, hasAdena, txlink, useWallet, type Call } from "../lib/wallet";
 import { clock } from "./Hero";
 import { Rise } from "./motion";
-import { closeSheet, openSheet, setBusy } from "./sheet";
+import { closeSheet, openSheet, setBusy, useSheet } from "./sheet";
 
 const PRICE = 1_000_000;
 const CHANGEOVER = 4000;
@@ -17,16 +18,16 @@ const LEAD_IN = 3000;
 
 type Step = "ask" | "wait" | "done" | "fail";
 
+/** One realm call, plus its arguments by name for the gnoweb fallback. */
+type TxStep = Call & { named: Record<string, string>; label?: string };
+
 type Flow = {
   kicker: string;
   title: string;
   intro?: ReactNode;
   rows: [string, ReactNode][];
   cta: string;
-  func: string;
-  args: string[];
-  send: number;
-  gnowebArgs: Record<string, string>;
+  steps: TxStep[];
   coin?: boolean;
   done: (hash: string) => Promise<ReactNode> | ReactNode;
 };
@@ -50,7 +51,7 @@ function TxFlow(f: Flow) {
     const lap = new Promise((r) => setTimeout(r, 1600)); // let the light run one lap
     try {
       if (!wallet.address) await connect(source);
-      const hash = await call(f.func, f.args, f.send);
+      const hash = await callMany(source, f.steps);
       refreshRoom();
       const node = await f.done(hash);
       await lap;
@@ -88,14 +89,29 @@ function TxFlow(f: Flow) {
               This is the demo room, so nothing is sent. Open the site without <span className="mono">?net=demo</span> to do
               this for real on Onyx.
             </p>
-          ) : !hasAdena() ? (
+          ) : !hasAdena() && f.steps.length === 1 ? (
             <div className="flow-acts">
-              <a className="btn brass" href={txlink(source, f.func, f.gnowebArgs, f.send)} target="_blank" rel="noreferrer">
+              <a className="btn brass" href={txlink(source, f.steps[0].func, f.steps[0].named, f.steps[0].send)} target="_blank" rel="noreferrer">
                 Do it on gnoweb
               </a>
               <p className="hint">
                 No Adena wallet in this browser. gnoweb opens the same call, ready to sign with <span className="mono">gnokey</span>.
               </p>
+            </div>
+          ) : !hasAdena() ? (
+            <div className="flow-acts col">
+              <p className="hint">
+                Paying for several at once takes the Adena wallet. Without it, gnoweb can still do them one by one:
+              </p>
+              <ul className="one-by-one">
+                {f.steps.map((s, i) => (
+                  <li key={i}>
+                    <a className="link" href={txlink(source, s.func, s.named, s.send)} target="_blank" rel="noreferrer">
+                      {s.label ?? s.func} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : (
             <div className="flow-acts">
@@ -126,6 +142,14 @@ function friendly(m: string) {
   return m.length > 220 ? `${m.slice(0, 220)}…` : m;
 }
 
+const queueStep = (id: number, title: string): TxStep => ({
+  func: "Queue",
+  args: [String(id)],
+  send: PRICE,
+  named: { id: String(id) },
+  label: `${code(id)} ${title}`,
+});
+
 /** When a song queued now would start. */
 function startsIn() {
   const { plays } = roomNow();
@@ -148,10 +172,7 @@ export function openQueue(s: { id: number; title: string; keyIndex: number; pare
       ]}
       cta="Drop the coin · 1 GNOT"
       coin
-      func="Queue"
-      args={[String(s.id)]}
-      send={PRICE}
-      gnowebArgs={{ id: String(s.id) }}
+      steps={[queueStep(s.id, s.title)]}
       done={() => (
         <>
           <p className="flow-big">“{s.title}” is on the stack.</p>
@@ -198,10 +219,7 @@ function TipFlow(s: { id: number; title: string }) {
         ["It goes to", "The composer, with 20% passed up if it's a remix"],
       ]}
       cta={`Tip ${gnot(amt)} GNOT`}
-      func="Tip"
-      args={[String(s.id)]}
-      send={amt}
-      gnowebArgs={{ id: String(s.id) }}
+      steps={[{ func: "Tip", args: [String(s.id)], send: amt, named: { id: String(s.id) } }]}
       done={() => <p className="flow-big">Tipped. They can claim it whenever they like.</p>}
     />
   );
@@ -219,10 +237,11 @@ export function openPress(p: { title: string; tune: Tune; parent?: { id: number;
         ["Earns", p.parent ? `Coins and tips, with 20% going up to “${p.parent.title}”` : "Every coin and tip it gets, forever"],
       ]}
       cta="Press it"
-      func={p.parent ? "Remix" : "Publish"}
-      args={p.parent ? [String(p.parent.id), p.title, p.tune.text] : [p.title, p.tune.text]}
-      send={0}
-      gnowebArgs={p.parent ? { parent: String(p.parent.id), title: p.title, text: p.tune.text } : { title: p.title, text: p.tune.text }}
+      steps={[
+        p.parent
+          ? { func: "Remix", args: [String(p.parent.id), p.title, p.tune.text], named: { parent: String(p.parent.id), title: p.title, text: p.tune.text } }
+          : { func: "Publish", args: [p.title, p.tune.text], named: { title: p.title, text: p.tune.text } },
+      ]}
       done={async () => {
         const { source } = roomNow();
         let id = 0;
@@ -275,11 +294,111 @@ export function openClaim(amount: number) {
         ["From", "Coins, tips and the 20% your remixes pass up"],
       ]}
       cta={`Claim ${gnot(amount)} GNOT`}
-      func="Claim"
-      args={[]}
-      send={0}
-      gnowebArgs={{}}
+      steps={[{ func: "Claim", args: [], named: {} }]}
       done={() => <p className="flow-big">Sent. It's in your wallet.</p>}
     />,
+  );
+}
+
+/** Your stack: every record you picked, paid for in one transaction and
+ * played back to back. */
+export function openStack() {
+  openSheet(<StackFlow />);
+}
+
+function StackFlow() {
+  const live = useStack();
+  const { busy } = useSheet();
+  const { songs, now } = roomNow();
+  const [sent, setSent] = useState<Pick[] | null>(null);
+  const picks = sent ?? live;
+  const n = picks.length;
+
+  if (!n) {
+    return (
+      <div className="flow">
+        <p className="mono kicker">Your stack</p>
+        <h3 className="flow-title">Nothing on it yet.</h3>
+        <p className="hint">Press + on any record in the selections to add it. Then pay for them all with one signature.</p>
+      </div>
+    );
+  }
+
+  // Back to back, after whatever is already paid for.
+  const loops = now?.loops ?? 8;
+  let at = startsIn();
+  const when = picks.map((p) => {
+    const t = at;
+    const tune = songs.find((s) => s.id === p.id)?.tune;
+    at += (tune ? tune.loopMs * loops : 40_000) + CHANGEOVER;
+    return t;
+  });
+  const waiting = (now?.queue ?? []).length;
+  const room = Math.max(0, 20 - waiting);
+
+  return (
+    <TxFlow
+      kicker="Your stack"
+      title={n === 1 ? "One record, one signature" : `${n} records, one signature`}
+      intro={
+        <ol className="stack-list">
+          {picks.map((p, i) => (
+            <li key={p.id} style={{ ["--c" as string]: vinyl(p.keyIndex, p.depth) }}>
+              <span className="stack-disc" />
+              <span className="stack-text">
+                <b>{p.title}</b>
+                <span className="mono">
+                  {code(p.id)} · starts in about {clock(when[i])}
+                </span>
+              </span>
+              {!sent && (
+                <span className="stack-tools">
+                  <button onClick={() => moveInStack(p.id, -1)} disabled={busy || i === 0} aria-label={`Play ${p.title} earlier`}>
+                    ↑
+                  </button>
+                  <button onClick={() => moveInStack(p.id, 1)} disabled={busy || i === n - 1} aria-label={`Play ${p.title} later`}>
+                    ↓
+                  </button>
+                  <button onClick={() => removeFromStack(p.id)} disabled={busy} aria-label={`Take ${p.title} off`}>
+                    ×
+                  </button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      }
+      rows={[
+        ["You pay", `${n} GNOT, in one transaction`],
+        ["It goes to", "Each record's composer, with 20% up the line for remixes"],
+        ["All or none", n > room ? `The queue only has room for ${room} more right now` : "If one can't be queued, none are, and nothing is spent"],
+      ]}
+      cta={`Drop ${n} coin${n > 1 ? "s" : ""} · ${n} GNOT`}
+      coin
+      steps={picks.map((p) => queueStep(p.id, p.title))}
+      done={() => {
+        setSent(picks);
+        clearStack();
+        return (
+          <>
+            <p className="flow-big">
+              {n === 1 ? "Your record is" : `All ${n} records are`} on the stack, back to back.
+            </p>
+            <p className="hint">The first starts in about {clock(Math.max(0, when[0]))}. Keep the sound on and the room hears them with you.</p>
+            <div className="flow-acts">
+              <button
+                className="btn solid"
+                onClick={() => {
+                  closeSheet();
+                  go("/");
+                }}
+              >
+                Back to the room
+              </button>
+            </div>
+          </>
+        );
+      }}
+    />
   );
 }

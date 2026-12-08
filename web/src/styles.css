@@ -2945,3 +2945,222 @@ a.node:hover .node-disc {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------ your stack */
+
+.ts-acts {
+  align-items: center;
+}
+
+.stack-toggle {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  padding: 0 !important;
+  background: transparent;
+  color: #22180f;
+  box-shadow: inset 0 0 0 1.5px rgba(34, 24, 15, 0.3);
+  transition:
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s,
+    transform 0.5s var(--spring);
+}
+
+.stack-toggle:hover {
+  box-shadow: inset 0 0 0 1.5px rgba(34, 24, 15, 0.6);
+}
+
+.stack-toggle.on {
+  background: var(--c);
+  color: #fbf4e6;
+  box-shadow: none;
+}
+
+.stack-toggle:active {
+  transform: scale(0.88);
+}
+
+.stackbar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg-raise);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    0 18px 40px -18px rgba(0, 0, 0, 0.7);
+  text-align: left;
+}
+
+.stackbar-discs {
+  display: flex;
+  padding-left: 10px;
+}
+
+.stackbar-discs i {
+  width: 30px;
+  height: 30px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--c) 0 28%, #0e0a07 29% 32%, transparent 33%),
+    repeating-radial-gradient(circle, #15100c 0 1.5px, #241b14 1.5px 2.8px);
+  box-shadow: 0 0 0 2px var(--bg-raise);
+}
+
+.stackbar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stackbar-text b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stackbar-text .mono {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.stackbar-go {
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: var(--brass);
+  color: var(--brass-ink);
+  font-weight: 600;
+  font-size: 14px;
+  transition: transform 0.5s var(--spring);
+}
+
+.stackbar:hover .stackbar-go {
+  transform: translateX(2px);
+}
+
+.stack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+.stack-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  animation: settle 0.6s var(--overshoot) both;
+}
+
+.stack-disc {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--c) 0 28%, #0e0a07 29% 32%, transparent 33%),
+    repeating-radial-gradient(circle, #15100c 0 1.5px, #241b14 1.5px 2.8px);
+}
+
+.stack-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stack-text b {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-text .mono {
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.stack-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.stack-tools button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.stack-tools button:hover:not([disabled]) {
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.stack-tools button[disabled] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.flow-acts.col {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.one-by-one {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .stackbar {
+    right: 16px;
+    left: 16px;
+    bottom: 84px;
+    justify-content: space-between;
+  }
+  .stackbar-text .mono {
+    display: none;
+  }
+}
+
+.ts-acts {
+  padding: 0 12px 18px;
+  gap: 6px;
+}
+
+.ts-acts button,
+.ts-acts .coin-btn {
+  white-space: nowrap;
+}

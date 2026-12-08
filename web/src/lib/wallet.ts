@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { NETS, PKG, type Net } from "./chain";
+import { NETS, PKG, gasPrice, type Net } from "./chain";
 
 // Adena is gno.land's browser wallet. Without it, every action falls back to
 // a gnoweb link that opens the same call in the chain's own page.
@@ -56,18 +56,27 @@ export async function connect(net: Net) {
   }
 }
 
-export async function call(func: string, args: string[], sendUgnot = 0) {
+export type Call = { func: string; args: string[]; send?: number };
+
+// Gas each call needs, with room to spare. Measured on a dev chain: one
+// Queue about 9M, six Queues in one transaction about 18M.
+const GAS: Record<string, number> = { Queue: 9_000_000, Tip: 8_000_000, Claim: 8_000_000, Publish: 30_000_000, Remix: 34_000_000 };
+
+/** Sends one or more realm calls as a single transaction: one signature in
+ * Adena, and if any call fails none of them happen. */
+export async function callMany(net: Net, calls: Call[]) {
   const a = window.adena;
   if (!a || !state.address) throw new Error("Connect Adena first.");
+  const gasWanted = Math.min(250_000_000, 12_000_000 + calls.reduce((n, c) => n + (GAS[c.func] ?? 20_000_000), 0));
+  // Offer a little over the going rate rather than a flat fee.
+  const gasFee = Math.ceil(gasWanted * (await gasPrice(net)) * 1.3);
   const res = await a.DoContract({
-    messages: [
-      {
-        type: "/vm.m_call",
-        value: { caller: state.address, send: sendUgnot ? `${sendUgnot}ugnot` : "", pkg_path: PKG, func, args },
-      },
-    ],
-    gasFee: 1_000_000,
-    gasWanted: 30_000_000,
+    messages: calls.map((c) => ({
+      type: "/vm.m_call" as const,
+      value: { caller: state.address!, send: c.send ? `${c.send}ugnot` : "", pkg_path: PKG, func: c.func, args: c.args },
+    })),
+    gasFee,
+    gasWanted,
   });
   if (res.status !== "success") throw new Error(res.message || "The wallet didn't send it.");
   return res.data.hash;

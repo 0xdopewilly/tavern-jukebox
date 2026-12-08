@@ -8,6 +8,7 @@ import { NightStrip } from "./components/NightStrip";
 import { PullChain } from "./components/PullChain";
 import { Selections } from "./components/Selections";
 import { Sheet } from "./components/sheet";
+import { StackBar } from "./components/StackBar";
 import { Toasts } from "./components/toast";
 import { Rise } from "./components/motion";
 import { NETS, PKG } from "./lib/chain";
@@ -203,6 +204,7 @@ export function App() {
         </span>
       </footer>
       <MiniPlayer />
+      <StackBar />
       <Sheet />
       <Toasts />
     </>

@@ -29,14 +29,18 @@ export function setBusy(busy: boolean) {
   set({ busy });
 }
 
-export function Sheet() {
-  const s = useSyncExternalStore(
+export function useSheet(): State {
+  return useSyncExternalStore(
     (f) => {
       subs.add(f);
       return () => subs.delete(f);
     },
     () => state,
   );
+}
+
+export function Sheet() {
+  const s = useSheet();
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && closeSheet();

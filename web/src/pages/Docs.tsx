@@ -99,6 +99,11 @@ export function Docs() {
             </div>
             <p className="hint">One coin on a remix of a remix, in GNOT.</p>
             <p>
+              Picking more than one? Press + on each record to put it on your stack, then pay for the lot in one transaction:
+              one signature, one fee, every record queued back to back. A gno.land transaction can carry several calls, and
+              they all happen or none do, so a full queue never takes half your coins.
+            </p>
+            <p>
               Coins wait in the realm until each composer calls <code>Claim</code>. You can't tip your own song, and only plays
               paid by someone else count toward a song's play count.
             </p>

@@ -6,6 +6,7 @@ import { inkOn, vinyl } from "../lib/palette";
 import { code, useRoom } from "../lib/room";
 import { STEPS, gnot, midi, scaleLabel, who, type Song, type Tune } from "../lib/tune";
 import { openQueue, openTip } from "../components/actions";
+import { inStack, toggleStack, useStack } from "../lib/crate";
 import { Wall } from "../components/LampWall";
 import { Arrive, Rise, useTilt } from "../components/motion";
 import { Pixel } from "../components/Pixel";
@@ -148,6 +149,7 @@ export function SongPage({ id }: { id: number }) {
             </button>
           </div>
           <div className="actions small">
+            <StackLink song={song} keyIndex={tune.keyIndex} parentTitle={parent?.title} />
             <button className="link" onClick={() => openTip({ id: song.id, title: song.title })}>
               Tip the composer
             </button>
@@ -193,6 +195,20 @@ export function SongPage({ id }: { id: number }) {
 
       <Family song={song} />
     </div>
+  );
+}
+
+function StackLink({ song, keyIndex, parentTitle }: { song: Song; keyIndex: number; parentTitle?: string }) {
+  useStack();
+  const on = inStack(song.id);
+  return (
+    <button
+      className="link"
+      onClick={() => toggleStack({ id: song.id, title: song.title, keyIndex, depth: song.depth, parentTitle })}
+      aria-pressed={on}
+    >
+      {on ? "On your stack ✓" : "Add to your stack"}
+    </button>
   );
 }
 

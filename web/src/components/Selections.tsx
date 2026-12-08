@@ -5,6 +5,7 @@ import { code, useRoom } from "../lib/room";
 import { scaleLabel, who, type Song } from "../lib/tune";
 import { CoinButton } from "./coin";
 import { Arrive, Rise, useTilt } from "./motion";
+import { StackToggle } from "./StackBar";
 
 /** The selection wall: one paper title strip per song, as on the machine's
  * front glass. */
@@ -20,8 +21,9 @@ export function Selections() {
       <div className="section-head">
         <Rise as="h2" text="Selections" inView />
         <p>
-          Every song anyone has written here. Listen on your own first, then drop a coin to play it for the room. A remix says
-          where it came from, and part of its coin goes back up the line.
+          Every song anyone has written here. Listen on your own first, then drop a coin to play it for the room, or press + on
+          a few and pay for them all with one signature. A remix says where it came from, and part of its coin goes back up
+          the line.
         </p>
       </div>
       <Arrive className="strips">
@@ -73,6 +75,9 @@ function Strip({ song, parent, i, listening }: { song: Song; parent?: Song; i: n
           {listening ? "Stop" : "Listen"}
         </button>
         <CoinButton id={song.id} title={song.title} keyIndex={song.tune?.keyIndex ?? 0} parentTitle={parent?.title} label="Play" tone="solid" />
+        <StackToggle
+          pick={{ id: song.id, title: song.title, keyIndex: song.tune?.keyIndex ?? 0, depth: song.depth, parentTitle: parent?.title }}
+        />
       </div>
       <span className="tilt-light" aria-hidden />
     </article>
