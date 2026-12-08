@@ -2909,3 +2909,19 @@ a.node:hover .node-disc {
     width: 100%;
   }
 }
+
+/* ------------------------------------------------------------ house rotation */
+
+.rec.house .rec-bar {
+  background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 11px);
+  opacity: 0.6;
+}
+
+.rec.house .rec-disc {
+  background:
+    radial-gradient(circle, var(--card) 0 20%, transparent 21%),
+    radial-gradient(circle, transparent 0 58%, var(--c) 60%);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    inset 0 0 0 1.5px var(--c);
+}

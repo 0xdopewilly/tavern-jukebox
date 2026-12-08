@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { NETS, reads, wantedSource, type Net, type Source } from "./chain";
-import { demoNow, demoSongs } from "./demo";
+import { demoNow, demoSongs, housePlays } from "./demo";
 import type { Now, Play, Song } from "./tune";
 
 export type RoomState = {
@@ -23,19 +23,37 @@ const ordered = (n: Now): Play[] =>
   [...n.recent.slice().reverse(), ...(n.playing ? [n.playing] : []), ...n.queue].sort((a, b) => a.start - b.start);
 
 let timers: number[] = [];
+let paid: Play[] = []; // plays someone paid for, as the chain reports them
+
+const CHANGEOVER = 4000;
+
+/** Paid plays, with the house rotation filling the quiet between them. A
+ * house record never starts near a paid one, and stops early to make way
+ * when someone drops a coin. */
+function withHouse(real: Play[], t = Date.now()): Play[] {
+  const out = [...real];
+  for (const h of housePlays(t)) {
+    if (real.some((r) => h.start >= r.start - CHANGEOVER && h.start < r.end + CHANGEOVER)) continue;
+    const next = real.find((r) => r.start > h.start);
+    const end = next ? Math.min(h.end, next.start - CHANGEOVER) : h.end;
+    if (end - h.start < 1500) continue;
+    out.push(end === h.end ? h : { ...h, end });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
 
 async function pollChain(net: Net) {
   try {
     const now = await reads.now(net);
     // Keep plays we already knew that have since dropped off the list, so
     // the night strip doesn't lose its past.
-    const known = new Map(state.plays.map((p) => [p.start, p]));
+    const known = new Map(paid.map((p) => [p.start, p]));
     for (const p of ordered(now)) known.set(p.start, p);
-    const plays = [...known.values()].sort((a, b) => a.start - b.start).slice(-40);
-    set({ now, plays, loaded: true, note: null });
+    paid = [...known.values()].sort((a, b) => a.start - b.start).slice(-40);
+    set({ now, plays: withHouse(paid), loaded: true, note: null });
   } catch (e) {
     if (!state.loaded && wantedSource() === "onyx") return fallBack();
-    set({ note: `Can't reach the ${NETS[net].label} right now. Retrying.` });
+    set({ plays: withHouse(paid), note: `Can't reach the ${NETS[net].label} right now. Retrying.` });
   }
 }
 

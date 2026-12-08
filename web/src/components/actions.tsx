@@ -130,7 +130,8 @@ function friendly(m: string) {
 function startsIn() {
   const { plays } = roomNow();
   const now = Date.now();
-  const last = plays.filter((p) => p.end > now).at(-1);
+  // The realm doesn't know about the house rotation; only paid plays count.
+  const last = plays.filter((p) => !p.house && p.end > now).at(-1);
   const at = Math.max(now + LEAD_IN, last ? last.end + CHANGEOVER : 0);
   return at - now;
 }

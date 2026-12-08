@@ -43,6 +43,8 @@ export type Song = {
 };
 
 export type Play = {
+  /** Free house rotation, played while nobody has paid for a song. */
+  house?: boolean;
   song: number;
   patron: string;
   start: number;

@@ -1,4 +1,4 @@
-import { fromText, type Now, type Play, type Song } from "./tune";
+import { HOUSE as HOUSE_ADDR, fromText, type Now, type Play, type Song } from "./tune";
 
 // The demo room plays the house records on a schedule worked out from the
 // wall clock, so two people in demo mode still hear the same bar.
@@ -41,7 +41,6 @@ const HOUSE: { title: string; parent: number; text: string }[] = [
   },
 ];
 
-const HOUSE_ADDR = "g1house000000000000000000000000000demo";
 const ORDER = [3, 1, 2, 4, 0, 5, 6];
 const LOOPS = 8;
 const CHANGEOVER = 4000;
@@ -78,6 +77,7 @@ const CYCLE = slots.reduce((a, s) => a + s.len + CHANGEOVER, 0);
 
 function playAt(slot: (typeof slots)[number], start: number): Play {
   return {
+    house: true,
     song: slot.song.id,
     patron: "",
     start,
@@ -89,10 +89,11 @@ function playAt(slot: (typeof slots)[number], start: number): Play {
   };
 }
 
-/** The demo schedule around time `t`. */
-export function demoNow(t = Date.now()): Now {
+/** The house rotation around time `t`: the previous, current and next
+ * cycle, back to back. Worked out from the clock alone, so every listener
+ * gets the same one. */
+export function housePlays(t = Date.now()): Play[] {
   const cycleStart = t - (t % CYCLE);
-  // Lay out the previous, current and next cycle back to back.
   const plays: Play[] = [];
   for (let c = -1; c <= 1; c++) {
     let at = cycleStart + c * CYCLE;
@@ -102,6 +103,12 @@ export function demoNow(t = Date.now()): Now {
       at += s.len;
     }
   }
+  return plays;
+}
+
+/** The demo schedule around time `t`. */
+export function demoNow(t = Date.now()): Now {
+  const plays = housePlays(t);
   const playing = plays.find((p) => p.start <= t && t < p.end) ?? null;
   const queue = plays.filter((p) => p.start > t).slice(0, 5);
   const recent = plays.filter((p) => p.end <= t).slice(-8).reverse();

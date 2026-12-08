@@ -47,7 +47,10 @@ export function NightStrip() {
     <section className="section" id="night">
       <div className="section-head">
         <Rise as="h2" text="Tonight" inView />
-        <p>Everything the room has heard, and everything waiting on the stack. Each record pays the person who wrote it.</p>
+        <p>
+          Everything the room has heard, and everything waiting on the stack. Solid records were paid for and pay whoever wrote
+          them. Dashed ones are the house rotation, free while nobody has paid.
+        </p>
       </div>
       <div className="strip" ref={box}>
         <div className="strip-rule" />
@@ -63,7 +66,7 @@ export function NightStrip() {
               <a
                 key={p.start}
                 href={`/song/${p.song}`}
-                className={`rec ${state}`}
+                className={`rec ${state} ${p.house ? "house" : ""}`}
                 style={{ left: x(p.start) - 14, ["--c" as string]: vinyl(p.tune.keyIndex) }}
               >
                 <span className="rec-bar" style={{ width: ((p.end - p.start) / 1000) * pps }} />

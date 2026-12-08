@@ -96,7 +96,11 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
     <div className={`now-card ${live ? "" : "paused"}`}>
       <div className="on-kicker mono">
         <span className="spinner" />
-        {live ? `On the platter · ${clock(left)} left` : startsIn > 0 ? `Up next · starts in ${clock(startsIn)}` : "Last played"}
+        {live
+          ? `${play.house ? "House rotation" : "On the platter"} · ${clock(left)} left`
+          : startsIn > 0
+            ? `Up next${play.house ? " from the house" : ""} · starts in ${clock(startsIn)}`
+            : "Last played"}
       </div>
       <motion.h1
         key={play.start}
@@ -141,7 +145,7 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
         </div>
         <div>
           <dt>Paid for by</dt>
-          <dd>{play.patron ? who("", play.patron) : "the house, on the demo room's tab"}</dd>
+          <dd>{play.house ? "Nobody yet. The house plays for free until someone does" : play.patron ? who("", play.patron) : "a patron"}</dd>
         </div>
         <div>
           <dt>The coin</dt>
@@ -157,11 +161,20 @@ function NowCard({ play, live, t }: { play: Play; live: boolean; t: number }) {
         </div>
       </dl>
       <div className="actions">
-        <CoinButton id={play.song} title={play.title} keyIndex={play.tune.keyIndex} parentTitle={parent?.title} label="Play it again" />
+        <CoinButton
+          id={play.song}
+          title={play.title}
+          keyIndex={play.tune.keyIndex}
+          parentTitle={parent?.title}
+          label={play.house ? "Play it for the room" : "Play it again"}
+        />
         <a className="btn ghost" href="/#selections">
           Pick another record
         </a>
       </div>
+      {play.house && (
+        <p className="hint">Drop a coin on any record and it takes over from the house a few seconds later, for everyone here.</p>
+      )}
     </div>
   );
 }
