@@ -42,6 +42,9 @@ const (
 	HistorySize = 30
 	// LeadInMs gives listeners a moment to tune in before a song starts.
 	LeadInMs int64 = 3000
+	// ChangeoverMs is the pause between two songs while the jukebox swaps
+	// records, like the real machine's arm does.
+	ChangeoverMs int64 = 4000
 	// MaxTitleBytes bounds a song title.
 	MaxTitleBytes = 48
 	// MaxDepth bounds the remix tree.
@@ -197,8 +200,8 @@ func Queue(cur realm, id int) {
 		panic(ErrQueueFull)
 	}
 	start := now + LeadInMs
-	if n := len(queue); n > 0 && queue[n-1].End > start {
-		start = queue[n-1].End
+	if n := len(queue); n > 0 && queue[n-1].End+ChangeoverMs > start {
+		start = queue[n-1].End + ChangeoverMs
 	}
 	p := Play{
 		Song:   s.ID,

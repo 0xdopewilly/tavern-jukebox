@@ -1,0 +1,87 @@
+import type { Now, Song } from "./tune";
+
+export type Net = "onyx" | "local";
+export type Source = Net | "demo";
+
+export const NETS: Record<Net, { rpc: string; chainId: string; gnoweb: string; label: string }> = {
+  onyx: {
+    rpc: "https://rpc.onyx.testnets.gno.land:443",
+    chainId: "onyx-1",
+    gnoweb: "https://onyx.testnets.gno.land",
+    label: "Onyx testnet",
+  },
+  local: {
+    rpc: "http://127.0.0.1:26657",
+    chainId: "dev",
+    gnoweb: "http://127.0.0.1:8888",
+    label: "local chain",
+  },
+};
+
+export const PKG: string = import.meta.env.VITE_PKG || "gno.land/r/nym-jukebox777/jukebox";
+
+/** ?net=local|onyx|demo, else Onyx with a demo fallback. */
+export function wantedSource(): Source {
+  const q = new URLSearchParams(location.search).get("net");
+  return q === "local" || q === "demo" || q === "onyx" ? q : "onyx";
+}
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const b64 = (s: string) => btoa(String.fromCharCode(...enc.encode(s)));
+const unb64 = (s: string) => dec.decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+
+/** Turns qeval's `("…" string)` / `(12 int64)` output into a plain value. */
+function unwrap(raw: string): string {
+  const str = raw.match(/^\("([\s\S]*)" string\)\s*$/);
+  if (str) return JSON.parse(`"${str[1].replace(/\\x([0-9a-fA-F]{2})/g, "\\u00$1")}"`);
+  const num = raw.match(/^\((-?\d+) \w+\)\s*$/);
+  if (num) return num[1];
+  throw new Error(`unexpected query result: ${raw.slice(0, 80)}`);
+}
+
+export async function qeval(net: Net, expr: string, signal?: AbortSignal): Promise<string> {
+  const res = await fetch(NETS[net].rpc, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "abci_query",
+      params: { path: "vm/qeval", data: b64(`${PKG}.${expr}`) },
+    }),
+    signal,
+  });
+  const body = await res.json();
+  const base = body?.result?.response?.ResponseBase;
+  if (!base) throw new Error(body?.error?.message || "no response from the chain");
+  if (base.Error) throw new Error(base.Log || "the query failed");
+  return unwrap(unb64(base.Data));
+}
+
+const q = (s: string) => JSON.stringify(s);
+
+export const reads = {
+  now: async (net: Net, signal?: AbortSignal) => JSON.parse(await qeval(net, "NowJSON()", signal)) as Now,
+  songs: async (net: Net, order: "new" | "top" | "tips", offset = 0, limit = 50) =>
+    JSON.parse(await qeval(net, `SongsJSON(${q(order)},${offset},${limit})`)) as { total: number; songs: Song[] },
+  song: async (net: Net, id: number) => JSON.parse(await qeval(net, `SongJSON(${id})`)) as Song | null,
+  composer: async (net: Net, addr: string) =>
+    JSON.parse(await qeval(net, `ComposerJSON(${q(addr)})`)) as {
+      address: string;
+      name: string;
+      claimable: number;
+      earned: number;
+      songs: Song[];
+    },
+  stats: async (net: Net) =>
+    JSON.parse(await qeval(net, "StatsJSON()")) as {
+      songs: number;
+      paidIn: number;
+      claimed: number;
+      owed: number;
+      queuePrice: number;
+      minTip: number;
+      remixShare: number;
+    },
+};

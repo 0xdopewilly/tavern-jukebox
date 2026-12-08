@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tavern Jukebox</title>
+    <meta name="description" content="A jukebox for everyone on gno.land. Drop a coin and the whole room hears your song, bar for bar. The coin goes to the people who wrote it." />
+    <meta name="theme-color" content="#120e0b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Krona+One&family=Martian+Mono:wght@400;500;600&family=Rethink+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      document.documentElement.dataset.theme = localStorage.getItem("tj-theme") || "night";
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

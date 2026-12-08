@@ -140,7 +140,7 @@ func TestQueueSchedule(cur realm, t *testing.T) {
 	urequire.Equal(t, 2, len(queue))
 	uassert.Equal(t, now+LeadInMs, queue[0].Start)
 	uassert.Equal(t, queue[0].Start+32_000, queue[0].End)
-	uassert.Equal(t, queue[0].End, queue[1].Start) // back to back
+	uassert.Equal(t, queue[0].End+ChangeoverMs, queue[1].Start) // record change
 
 	playing, upcoming := split(nowMs())
 	uassert.True(t, playing == nil) // still in the lead-in
