@@ -12,7 +12,7 @@ import (
 	"gno.land/p/nt/urequire/v0"
 )
 
-const pkgPath = "gno.land/r/nym-jukebox777/jukebox"
+const pkgPath = "gno.land/r/nym-jukebox777/jukebox/v2"
 
 var (
 	alice = testutils.TestAddress("alice")
@@ -132,10 +132,10 @@ func TestQueueSchedule(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Queue(cross(cur), id)
+	Queue(cross(cur), id, "")
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(carol))
-	Queue(cross(cur), id)
+	Queue(cross(cur), id, "")
 
 	urequire.Equal(t, 2, len(queue))
 	uassert.Equal(t, now+LeadInMs, queue[0].Start)
@@ -172,28 +172,28 @@ func TestQueuePaymentGuards(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(QueuePrice - 1))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, ErrWrongPayment.Error(), func() { Queue(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrWrongPayment.Error(), func() { Queue(cross(cur), id, "") })
 	testing.SetOriginSend(ugnot(QueuePrice + 1))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, ErrWrongPayment.Error(), func() { Queue(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrWrongPayment.Error(), func() { Queue(cross(cur), id, "") })
 
 	testing.SetOriginSend(nil)
 	testing.SetOriginSend(chain.NewCoins(chain.NewCoin("ugnot", QueuePrice), chain.NewCoin("foo", 1)))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, ErrOnlyUgnot.Error(), func() { Queue(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrOnlyUgnot.Error(), func() { Queue(cross(cur), id, "") })
 
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, ErrNoSong.Error(), func() { Queue(cross(cur), 999_999) })
+	uassert.AbortsWithMessage(t, cur, ErrNoSong.Error(), func() { Queue(cross(cur), 999_999, "") })
 
 	// A realm in the middle (or a `maketx run` script) could have spent the
 	// attached coins before calling us, so it is refused even when the
 	// origin envelope looks right.
 	testing.SetOriginSend(chain.NewCoins(chain.NewCoin("ugnot", QueuePrice)))
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/someone/middleman"))
-	uassert.AbortsWithMessage(t, cur, ErrNotUserCall.Error(), func() { Queue(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrNotUserCall.Error(), func() { Queue(cross(cur), id, "") })
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/someone/middleman"))
-	uassert.AbortsWithMessage(t, cur, ErrNotUserCall.Error(), func() { Tip(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrNotUserCall.Error(), func() { Tip(cross(cur), id, "") })
 }
 
 func TestQueueFull(cur realm, t *testing.T) {
@@ -204,17 +204,17 @@ func TestQueueFull(cur realm, t *testing.T) {
 	for i := 0; i < MaxUpcoming; i++ {
 		testing.SetOriginSend(ugnot(QueuePrice))
 		testing.SetRealm(testing.NewUserRealm(bob))
-		Queue(cross(cur), id)
+		Queue(cross(cur), id, "")
 	}
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, ErrQueueFull.Error(), func() { Queue(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrQueueFull.Error(), func() { Queue(cross(cur), id, "") })
 
 	// Once the first song has finished, there is room again.
 	testing.SkipHeights(8)
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Queue(cross(cur), id)
+	Queue(cross(cur), id, "")
 	uassert.True(t, len(history) > 0)
 	testing.SkipHeights(later()) // past every scheduled play
 }
@@ -226,7 +226,7 @@ func TestSelfPlayDoesNotChart(cur realm, t *testing.T) {
 	id := Publish(cross(cur), "Own horn", uniqueTune())
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(alice))
-	Queue(cross(cur), id)
+	Queue(cross(cur), id, "")
 	uassert.Equal(t, 0, mustSong(id).Plays)
 	uassert.Equal(t, QueuePrice, mustSong(id).Revenue)
 	testing.SkipHeights(later()) // past every scheduled play
@@ -247,7 +247,7 @@ func TestRoyaltiesFlowUpTheTree(cur realm, t *testing.T) {
 	ca, cb, cc := creditOf(alice), creditOf(bob), creditOf(carol)
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(dave))
-	Queue(cross(cur), c)
+	Queue(cross(cur), c, "")
 
 	// 1 GNOT on the leaf: carol keeps 80%, bob 80% of the 20% passed up,
 	// alice the remaining 4%.
@@ -261,7 +261,7 @@ func TestRoyaltiesFlowUpTheTree(cur realm, t *testing.T) {
 	ca, cb, cc = creditOf(alice), creditOf(bob), creditOf(carol)
 	testing.SetOriginSend(ugnot(10_001))
 	testing.SetRealm(testing.NewUserRealm(dave))
-	Tip(cross(cur), c)
+	Tip(cross(cur), c, "")
 	uassert.Equal(t, int64(10_001), (creditOf(alice)-ca)+(creditOf(bob)-cb)+(creditOf(carol)-cc))
 	testing.SkipHeights(later()) // past every scheduled play
 }
@@ -277,7 +277,7 @@ func TestRoyaltyHopsAreBounded(cur realm, t *testing.T) {
 	before := creditOf(alice)
 	testing.SetOriginSend(ugnot(1_000_000))
 	testing.SetRealm(testing.NewUserRealm(dave))
-	Tip(cross(cur), id)
+	Tip(cross(cur), id, "")
 	// alice wrote every song, so she gets the whole tip whatever the depth.
 	uassert.Equal(t, int64(1_000_000), creditOf(alice)-before)
 }
@@ -288,13 +288,13 @@ func TestTips(cur realm, t *testing.T) {
 	id := Publish(cross(cur), "Tip jar", uniqueTune())
 	testing.SetOriginSend(ugnot(MinTip - 1))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	uassert.AbortsWithMessage(t, cur, ErrTipTooSmall.Error(), func() { Tip(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrTipTooSmall.Error(), func() { Tip(cross(cur), id, "") })
 	testing.SetOriginSend(ugnot(MinTip))
 	testing.SetRealm(testing.NewUserRealm(alice))
-	uassert.AbortsWithMessage(t, cur, ErrSelfTip.Error(), func() { Tip(cross(cur), id) })
+	uassert.AbortsWithMessage(t, cur, ErrSelfTip.Error(), func() { Tip(cross(cur), id, "") })
 	testing.SetOriginSend(ugnot(250_000))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Tip(cross(cur), id)
+	Tip(cross(cur), id, "")
 	uassert.Equal(t, int64(250_000), mustSong(id).Tips)
 }
 
@@ -305,7 +305,7 @@ func TestClaim(cur realm, t *testing.T) {
 	id := Publish(cross(cur), "Payday", uniqueTune())
 	testing.SetOriginSend(ugnot(300_000))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Tip(cross(cur), id)
+	Tip(cross(cur), id, "")
 	// The test VM doesn't move -send coins, so put them where a real tx would.
 	testing.IssueCoins(realmAddr, chain.NewCoins(chain.NewCoin("ugnot", totalIn-totalClaimed)))
 
@@ -335,7 +335,7 @@ func TestListsAndJSON(cur realm, t *testing.T) {
 	for i := 0; i < 3; i++ {
 		testing.SetOriginSend(ugnot(QueuePrice))
 		testing.SetRealm(testing.NewUserRealm(bob))
-		Queue(cross(cur), hit)
+		Queue(cross(cur), hit, "")
 	}
 	// The chart is ordered by plays, most first, and the hit is on it.
 	top := listSongs("top", 0, 50)
@@ -371,7 +371,7 @@ func TestRender(cur realm, t *testing.T) {
 	id := Publish(cross(cur), "Render me [now](javascript:x)", uniqueTune())
 	testing.SetOriginSend(ugnot(QueuePrice))
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Queue(cross(cur), id)
+	Queue(cross(cur), id, "")
 	testing.SkipHeights(1)
 
 	home := Render("")
@@ -395,4 +395,104 @@ func TestGnotFormat(t *testing.T) {
 	uassert.Equal(t, "0.1 GNOT", gnot(100_000))
 	uassert.Equal(t, "2.05 GNOT", gnot(2_050_000))
 	uassert.Equal(t, "0 GNOT", gnot(0))
+}
+
+func TestDedications(cur realm, t *testing.T) {
+	testing.SkipHeights(later()) // past every scheduled play
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	id := Publish(cross(cur), "Birthday | song", uniqueTune())
+
+	testing.SetOriginSend(ugnot(QueuePrice))
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Queue(cross(cur), id, "  for carol, happy birthday  ")
+	urequire.Equal(t, 1, len(queue))
+	uassert.Equal(t, "for carol, happy birthday", queue[0].Note)
+	uassert.True(t, strings.Contains(NowJSON(), `"note":"for carol, happy birthday"`))
+
+	// Dedications are short, printable and can't hide text.
+	bad := []string{
+		strings.Repeat("a", MaxNoteBytes+1),
+		"line\nbreak",
+		"sneaky‮eman",
+		"zero​width",
+	}
+	for _, note := range bad {
+		testing.SetOriginSend(ugnot(QueuePrice))
+		testing.SetRealm(testing.NewUserRealm(bob))
+		uassert.AbortsWithMessage(t, cur, ErrNote.Error(), func() { Queue(cross(cur), id, note) })
+		testing.SetOriginSend(ugnot(MinTip))
+		testing.SetRealm(testing.NewUserRealm(bob))
+		uassert.AbortsWithMessage(t, cur, ErrNote.Error(), func() { Tip(cross(cur), id, note) })
+	}
+	testing.SetOriginSend(ugnot(QueuePrice))
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Queue(cross(cur), id, strings.Repeat("é", MaxNoteBytes/2)) // 80 bytes exactly
+
+	// A dedication can't break the gnoweb page: no new links, no new columns.
+	testing.SetOriginSend(ugnot(QueuePrice))
+	testing.SetRealm(testing.NewUserRealm(carol))
+	Queue(cross(cur), id, "[click](javascript:x) | ## hi")
+	testing.SkipHeights(1)
+	home := Render("")
+	uassert.True(t, strings.Contains(home, "> “for carol, happy birthday”"), home)
+	uassert.False(t, strings.Contains(home, "](javascript:"))
+	uassert.True(t, strings.Contains(home, `\| \#\# hi`))
+	uassert.True(t, strings.Contains(home, `Birthday \| song`))
+	testing.SkipHeights(later()) // past every scheduled play
+}
+
+func TestFeedAndPatrons(cur realm, t *testing.T) {
+	testing.SkipHeights(later()) // past every scheduled play
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(carol))
+	id := Publish(cross(cur), "Regular's choice", uniqueTune())
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	rx := Remix(cross(cur), id, "Regular's remix", uniqueTune())
+
+	before := patronOf(dave)
+	spent, plays, tips := int64(0), 0, 0
+	if before != nil {
+		spent, plays, tips = before.Spent, before.Plays, before.Tips
+	}
+	testing.SetOriginSend(ugnot(QueuePrice))
+	testing.SetRealm(testing.NewUserRealm(dave))
+	Queue(cross(cur), id, "for the whole bar")
+	testing.SetOriginSend(ugnot(50_000))
+	testing.SetRealm(testing.NewUserRealm(dave))
+	Tip(cross(cur), rx, "lovely remix")
+
+	p := patronOf(dave)
+	urequire.True(t, p != nil)
+	uassert.Equal(t, plays+1, p.Plays)
+	uassert.Equal(t, tips+1, p.Tips)
+	uassert.Equal(t, spent+QueuePrice+50_000, p.Spent)
+
+	// The log is newest first: the tip, the play, the remix, the press.
+	f := FeedJSON(4)
+	uassert.True(t, strings.HasPrefix(f, `[{"kind":"tip","song":`+strconv.Itoa(rx)), f)
+	uassert.True(t, strings.Contains(f, `"note":"lovely remix"`))
+	uassert.True(t, strings.Contains(f, `{"kind":"play","song":`+strconv.Itoa(id)))
+	uassert.True(t, strings.Contains(f, `{"kind":"remix","song":`+strconv.Itoa(rx)))
+	uassert.True(t, strings.Contains(f, `{"kind":"press","song":`+strconv.Itoa(id)))
+	uassert.Equal(t, 4, strings.Count(f, `"kind":`))
+	uassert.True(t, strings.Contains(NowJSON(), `"feed":[{"kind":"tip"`))
+
+	// The log stays bounded.
+	for i := 0; i < FeedSize+5; i++ {
+		testing.SetOriginSend(ugnot(MinTip))
+		testing.SetRealm(testing.NewUserRealm(bob))
+		Tip(cross(cur), id, "")
+	}
+	uassert.Equal(t, FeedSize, len(feed))
+	uassert.Equal(t, FeedSize, strings.Count(FeedJSON(0), `"kind":`))
+
+	// The regulars are ordered by what they've put in.
+	js := PatronsJSON(10)
+	uassert.True(t, strings.Contains(js, `"address":"`+dave.String()+`"`), js)
+	uassert.True(t, strings.Contains(ComposerJSON(dave.String()), `"played":`+strconv.Itoa(plays+1)))
+	uassert.True(t, strings.Contains(Render(""), "## At the bar"))
+	uassert.True(t, strings.Contains(Render(""), "## Regulars"))
+	testing.SkipHeights(later()) // past every scheduled play
 }

@@ -11,9 +11,9 @@ import (
 // The functions in this file are read-only. Apps call them with a vm/qeval
 // query, e.g. `NowJSON()`, and get JSON back.
 
-// NowJSON returns what the jukebox is playing, the queue behind it and the
-// last few plays. Every play carries its tune, so a client can join the song
-// mid-loop: offset = now - start.
+// NowJSON returns what the jukebox is playing, the queue behind it, the
+// last few plays and the newest lines of the room's log. Every play carries
+// its tune, so a client can join the song mid-loop: offset = now - start.
 func NowJSON() string {
 	now := nowMs()
 	var b strings.Builder
@@ -46,6 +46,42 @@ func NowJSON() string {
 		}
 		writePlay(&b, recent[i])
 		n++
+	}
+	b.WriteString(`],"feed":`)
+	writeFeed(&b, 12)
+	b.WriteString(`}`)
+	return b.String()
+}
+
+// FeedJSON returns the room's log, newest first: plays, tips, new records
+// and claims, each with its dedication. limit is capped at FeedSize.
+func FeedJSON(limit int) string {
+	var b strings.Builder
+	writeFeed(&b, limit)
+	return b.String()
+}
+
+// PatronsJSON returns the regulars: the addresses that have put the most
+// into the jukebox, most first. limit is capped at 50.
+func PatronsJSON(limit int) string {
+	if limit <= 0 || limit > 50 {
+		limit = 50
+	}
+	best := topPatrons(limit)
+	var b strings.Builder
+	b.WriteString(`{"total":`)
+	b.WriteString(strconv.Itoa(patrons.Size()))
+	b.WriteString(`,"patrons":[`)
+	for i, e := range best {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(`{"address":`)
+		b.WriteString(tune.Quote(e.Addr.String()))
+		b.WriteString(`,"name":`)
+		b.WriteString(tune.Quote(nameOf(e.Addr)))
+		writePatronFields(&b, &e.Patron)
+		b.WriteString(`}`)
 	}
 	b.WriteString(`]}`)
 	return b.String()
@@ -127,6 +163,7 @@ func ComposerJSON(addr string) string {
 	b.WriteString(i64(creditOf(a)))
 	b.WriteString(`,"earned":`)
 	b.WriteString(i64(earnedBy(a)))
+	writePatronFields(&b, patronOf(a))
 	b.WriteString(`,"songs":[`)
 	n := 0
 	byComposer.ReverseIterate(addr+"/", addr+"0", func(_ string, v any) bool {
@@ -153,7 +190,8 @@ func StatsJSON() string {
 		`,"owed":` + i64(totalIn-totalClaimed) +
 		`,"queuePrice":` + i64(QueuePrice) +
 		`,"minTip":` + i64(MinTip) +
-		`,"remixShare":` + i64(RemixShare) + `}`
+		`,"remixShare":` + i64(RemixShare) +
+		`,"patrons":` + strconv.Itoa(patrons.Size()) + `}`
 }
 
 // Claimable returns the ugnot addr can claim now.
@@ -255,6 +293,10 @@ func writePlay(b *strings.Builder, p Play) {
 	b.WriteString(strconv.Itoa(p.Song))
 	b.WriteString(`,"patron":`)
 	b.WriteString(tune.Quote(p.Patron.String()))
+	b.WriteString(`,"patronName":`)
+	b.WriteString(tune.Quote(nameOf(p.Patron)))
+	b.WriteString(`,"note":`)
+	b.WriteString(tune.Quote(p.Note))
 	b.WriteString(`,"start":`)
 	b.WriteString(i64(p.Start))
 	b.WriteString(`,"end":`)
@@ -270,6 +312,91 @@ func writePlay(b *strings.Builder, p Play) {
 		b.WriteString(s.Tune.JSON())
 	}
 	b.WriteString(`}`)
+}
+
+// regular is a patron with their address, for the regulars list.
+type regular struct {
+	Addr address
+	Patron
+}
+
+// topPatrons returns the limit patrons who have put the most in, most
+// first, in one pass. Ties go to the earlier address.
+func topPatrons(limit int) []regular {
+	var best []regular
+	patrons.Iterate("", "", func(k string, v any) bool {
+		p := v.(*Patron)
+		i := len(best)
+		for i > 0 && p.Spent > best[i-1].Spent {
+			i--
+		}
+		if i < limit {
+			best = append(best, regular{})
+			copy(best[i+1:], best[i:])
+			best[i] = regular{Addr: address(k), Patron: *p}
+			if len(best) > limit {
+				best = best[:limit]
+			}
+		}
+		return false
+	})
+	return best
+}
+
+// writeFeed writes up to limit lines of the room's log as a JSON array,
+// newest first.
+func writeFeed(b *strings.Builder, limit int) {
+	if limit <= 0 || limit > FeedSize {
+		limit = FeedSize
+	}
+	b.WriteString(`[`)
+	n := 0
+	for i := len(feed) - 1; i >= 0 && n < limit; i-- {
+		e := feed[i]
+		if n > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(`{"kind":`)
+		b.WriteString(tune.Quote(e.Kind))
+		b.WriteString(`,"song":`)
+		b.WriteString(strconv.Itoa(e.Song))
+		if s, ok := getSong(e.Song); ok {
+			b.WriteString(`,"title":`)
+			b.WriteString(tune.Quote(s.Title))
+			b.WriteString(`,"key":`)
+			b.WriteString(strconv.Itoa(s.Tune.Key))
+			b.WriteString(`,"depth":`)
+			b.WriteString(strconv.Itoa(s.Depth))
+		}
+		b.WriteString(`,"who":`)
+		b.WriteString(tune.Quote(e.Who.String()))
+		b.WriteString(`,"name":`)
+		b.WriteString(tune.Quote(nameOf(e.Who)))
+		b.WriteString(`,"amount":`)
+		b.WriteString(i64(e.Amount))
+		b.WriteString(`,"note":`)
+		b.WriteString(tune.Quote(e.Note))
+		b.WriteString(`,"at":`)
+		b.WriteString(i64(e.At))
+		b.WriteString(`}`)
+		n++
+	}
+	b.WriteString(`]`)
+}
+
+// writePatronFields adds what an address has paid in to an open object.
+func writePatronFields(b *strings.Builder, p *Patron) {
+	if p == nil {
+		p = &Patron{}
+	}
+	b.WriteString(`,"played":`)
+	b.WriteString(strconv.Itoa(p.Plays))
+	b.WriteString(`,"tipped":`)
+	b.WriteString(strconv.Itoa(p.Tips))
+	b.WriteString(`,"spent":`)
+	b.WriteString(i64(p.Spent))
+	b.WriteString(`,"last":`)
+	b.WriteString(i64(p.Last))
 }
 
 func writeSong(b *strings.Builder, s *Song, withTune bool) {

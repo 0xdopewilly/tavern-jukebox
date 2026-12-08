@@ -52,7 +52,10 @@ func renderHome() string {
 	} else {
 		s := mustSong(playing.Song)
 		b.WriteString("### " + songLink(s) + "\n\n")
-		b.WriteString("by " + composerLink(s.Composer) + " · queued by " + short(playing.Patron) + "\n\n")
+		b.WriteString("by " + composerLink(s.Composer) + " · played by " + who(playing.Patron) + "\n\n")
+		if playing.Note != "" {
+			b.WriteString("> " + quoteNote(playing.Note) + "\n\n")
+		}
 		b.WriteString(s.Tune.ScoreMarkdown("Score of "+safeTitle(s), pressing(s.Tune.Key)) + "\n\n")
 		loop := int((now-playing.Start)/s.Tune.LoopMs()) + 1
 		if loop > LoopsPerPlay {
@@ -66,10 +69,24 @@ func renderHome() string {
 	}
 
 	if len(upcoming) > 0 {
-		b.WriteString("## Up next\n\n| Starts | Song | Composer | Queued by |\n|---|---|---|---|\n")
+		b.WriteString("## Up next\n\n| Starts | Song | Composer | Played by | Dedication |\n|---|---|---|---|---|\n")
 		for _, p := range upcoming {
 			s := mustSong(p.Song)
-			b.WriteString("| in " + duration(p.Start-now) + " | " + songLink(s) + " | " + composerLink(s.Composer) + " | " + short(p.Patron) + " |\n")
+			note := ""
+			if p.Note != "" {
+				note = quoteNote(p.Note)
+			}
+			b.WriteString("| in " + duration(p.Start-now) + " | " + songLink(s) + " | " + composerLink(s.Composer) + " | " + who(p.Patron) + " | " + note + " |\n")
+		}
+		b.WriteString("\n")
+	}
+
+	if len(feed) > 0 {
+		b.WriteString("## At the bar\n\n")
+		n := 0
+		for i := len(feed) - 1; i >= 0 && n < 10; i-- {
+			b.WriteString("- " + feedLine(feed[i]) + " · " + ago(now-feed[i].At) + "\n")
+			n++
 		}
 		b.WriteString("\n")
 	}
@@ -80,6 +97,15 @@ func renderHome() string {
 		for i, s := range top {
 			b.WriteString("| " + strconv.Itoa(i+1) + " | " + songLink(s) + " | " + composerLink(s.Composer) + " | " +
 				strconv.Itoa(s.Plays) + " | " + gnot(s.Tips) + " | " + strconv.Itoa(s.Remixes) + " | [Queue](" + queueURL(s.ID) + ") |\n")
+		}
+		b.WriteString("\n")
+	}
+
+	if patrons.Size() > 0 {
+		b.WriteString("## Regulars\n\n| | Patron | Songs played | Tips | Put in |\n|---|---|---|---|---|\n")
+		for i, r := range topPatrons(5) {
+			b.WriteString("| " + strconv.Itoa(i+1) + " | " + who(r.Addr) + " | " + strconv.Itoa(r.Plays) + " | " +
+				strconv.Itoa(r.Tips) + " | " + gnot(r.Spent) + " |\n")
 		}
 		b.WriteString("\n")
 	}
@@ -173,8 +199,12 @@ func renderComposer(addr string) string {
 	if name == "" {
 		name = short(a)
 	}
-	b.WriteString("# " + sanitize.InlineText(name) + "\n\n")
+	b.WriteString("# " + sanitize.TableCell(name) + "\n\n")
 	b.WriteString("Royalties earned: **" + gnot(earnedBy(a)) + "** · waiting to be claimed: **" + gnot(creditOf(a)) + "**\n\n")
+	if p := patronOf(a); p != nil {
+		b.WriteString("At the bar: played " + strconv.Itoa(p.Plays) + " songs and left " + strconv.Itoa(p.Tips) +
+			" tips, " + gnot(p.Spent) + " in all.\n\n")
+	}
 	if creditOf(a) > 0 {
 		b.WriteString(button(txlink.NewLink("Claim").URL(), "Claim (sign with this address)") + "\n\n")
 	}
@@ -222,6 +252,53 @@ func notFound() string {
 	return "# Not found\n\nThere's nothing at this address. [Back to the jukebox](" + local("") + ")\n"
 }
 
+// feedLine says one line of the room's log in words.
+func feedLine(e Event) string {
+	var line string
+	s, ok := getSong(e.Song)
+	title := "a song"
+	if ok {
+		title = songLink(s)
+	}
+	switch e.Kind {
+	case "play":
+		line = who(e.Who) + " played " + title + " for the room"
+	case "tip":
+		line = who(e.Who) + " tipped " + gnot(e.Amount) + " on " + title
+	case "press":
+		line = who(e.Who) + " pressed a new record, " + title
+	case "remix":
+		line = who(e.Who) + " remixed " + title
+		if ok && s.Parent != 0 {
+			line = who(e.Who) + " pressed " + title + ", a remix of " + songLink(mustSong(s.Parent))
+		}
+	case "claim":
+		line = who(e.Who) + " collected " + gnot(e.Amount) + " in royalties"
+	default:
+		line = who(e.Who)
+	}
+	if e.Note != "" {
+		line += ": " + quoteNote(e.Note)
+	}
+	return line
+}
+
+// who names an address: its gno.land name when it has one.
+func who(a address) string {
+	label := nameOf(a)
+	if label == "" {
+		label = short(a)
+	} else {
+		label = "@" + label
+	}
+	return "[" + sanitize.TableCell(label) + "](" + local("composer/"+a.String()) + ")"
+}
+
+// quoteNote makes a dedication safe to print in markdown, tables included.
+func quoteNote(note string) string {
+	return "“" + sanitize.TableCell(note) + "”"
+}
+
 func songLink(s *Song) string {
 	return "[" + safeTitle(s) + "](" + local("song/"+strconv.Itoa(s.ID)) + ")"
 }
@@ -231,11 +308,11 @@ func composerLink(a address) string {
 	if label == "" {
 		label = short(a)
 	}
-	return "[" + sanitize.InlineText(label) + "](" + local("composer/"+a.String()) + ")"
+	return "[" + sanitize.TableCell(label) + "](" + local("composer/"+a.String()) + ")"
 }
 
 func safeTitle(s *Song) string {
-	return sanitize.InlineText(s.Title)
+	return sanitize.TableCell(s.Title)
 }
 
 // local links to a page of this realm.
@@ -248,11 +325,11 @@ func local(sub string) string {
 }
 
 func queueURL(id int) string {
-	return txlink.NewLink("Queue").AddArgs("id", strconv.Itoa(id)).SetSend(i64(QueuePrice) + "ugnot").URL()
+	return txlink.NewLink("Queue").AddArgs("id", strconv.Itoa(id), "note", "").SetSend(i64(QueuePrice) + "ugnot").URL()
 }
 
 func tipURL(id int) string {
-	return txlink.NewLink("Tip").AddArgs("id", strconv.Itoa(id)).SetSend("100000ugnot").URL()
+	return txlink.NewLink("Tip").AddArgs("id", strconv.Itoa(id), "note", "").SetSend("100000ugnot").URL()
 }
 
 func button(href, label string) string {
@@ -293,6 +370,19 @@ func duration(ms int64) string {
 	m := sec / 60
 	r := sec % 60
 	return strconv.FormatInt(m, 10) + "m " + strconv.FormatInt(r, 10) + "s"
+}
+
+func ago(ms int64) string {
+	sec := ms / 1000
+	switch {
+	case sec < 60:
+		return "just now"
+	case sec < 3600:
+		return strconv.FormatInt(sec/60, 10) + "m ago"
+	case sec < 86400:
+		return strconv.FormatInt(sec/3600, 10) + "h ago"
+	}
+	return strconv.FormatInt(sec/86400, 10) + "d ago"
 }
 
 func meter(n, total int) string {

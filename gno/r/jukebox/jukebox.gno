@@ -7,6 +7,11 @@
 // RemixShare percent of what it earns up to the song it remixed, and that
 // song passes the same share further up, so a hit pays its whole family tree.
 //
+// A coin can carry a dedication ("for Ada, happy birthday"), shown to the
+// whole room while the song plays. The room keeps a short log of who played
+// what, who tipped whom and who pressed a new record, so the tavern knows
+// who's at the bar.
+//
 // There is no admin and no house cut. Coins wait in the realm until each
 // composer calls Claim.
 package jukebox
@@ -47,6 +52,10 @@ const (
 	ChangeoverMs int64 = 4000
 	// MaxTitleBytes bounds a song title.
 	MaxTitleBytes = 48
+	// MaxNoteBytes bounds a dedication.
+	MaxNoteBytes = 80
+	// FeedSize is how many lines of the room's log are kept.
+	FeedSize = 40
 	// MaxDepth bounds the remix tree.
 	MaxDepth = 64
 
@@ -60,6 +69,7 @@ var (
 	ErrOnlyUgnot     = errors.New("jukebox: the jukebox only takes ugnot")
 	ErrNoSong        = errors.New("jukebox: no song with that number")
 	ErrTitle         = errors.New("jukebox: a title needs 1 to 48 bytes of printable text")
+	ErrNote          = errors.New("jukebox: a dedication is up to 80 bytes of printable text")
 	ErrDuplicateTune = errors.New("jukebox: this exact tune is already on the jukebox; remix it instead")
 	ErrSameAsParent  = errors.New("jukebox: a remix has to change something")
 	ErrTooDeep       = errors.New("jukebox: this remix chain is too long")
@@ -93,6 +103,25 @@ type Play struct {
 	Start  int64
 	End    int64
 	Paid   int64
+	Note   string // the patron's dedication, "" for none
+}
+
+// Event is one line in the room's log.
+type Event struct {
+	Kind   string // "play", "tip", "press", "remix" or "claim"
+	Song   int    // 0 for a claim
+	Who    address
+	Amount int64  // ugnot paid in, or claimed
+	Note   string // a dedication, for plays and tips
+	At     int64  // unix ms of block time
+}
+
+// Patron is what one address has put in the jukebox.
+type Patron struct {
+	Plays int   // songs queued
+	Tips  int   // tips given
+	Spent int64 // ugnot paid in, plays and tips together
+	Last  int64 // unix ms of their last coin
 }
 
 var (
@@ -102,9 +131,11 @@ var (
 	byTune     = avl.NewTree() // canonical tune text -> id
 	credits    = avl.NewTree() // addr -> int64, claimable ugnot
 	earned     = avl.NewTree() // addr -> int64, lifetime royalties
+	patrons    = avl.NewTree() // addr -> *Patron
 
-	queue   []Play // playing and upcoming, oldest first
-	history []Play // finished plays, oldest first
+	queue   []Play  // playing and upcoming, oldest first
+	history []Play  // finished plays, oldest first
+	feed    []Event // the room's log, oldest first
 
 	lastID       int
 	totalIn      int64 // ugnot ever paid in (queues + tips)
@@ -168,6 +199,12 @@ func publish(composer address, parent int, title, text string) int {
 		children.Set(pad(parent)+"/"+pad(s.ID), s.ID)
 	}
 
+	kind := "press"
+	if parent != 0 {
+		kind = "remix"
+	}
+	logEvent(Event{Kind: kind, Song: s.ID, Who: composer})
+
 	chain.Emit("Published",
 		"id", strconv.Itoa(s.ID),
 		"parent", strconv.Itoa(s.Parent),
@@ -178,8 +215,8 @@ func publish(composer address, parent int, title, text string) int {
 
 // Queue puts song id on the jukebox. Attach exactly QueuePrice ugnot.
 // The coin is shared out to the song's composer and, for a remix, up its
-// remix tree.
-func Queue(cur realm, id int) {
+// remix tree. note is an optional dedication the room sees while it plays.
+func Queue(cur realm, id int, note string) {
 	// Payment guard: these two checks only mean something together.
 	// IsUserCall makes sure the attached coins landed in this realm (a
 	// `maketx run` script or another realm could spend them first), and
@@ -190,6 +227,10 @@ func Queue(cur realm, id int) {
 	paid := takePayment()
 	if paid != QueuePrice {
 		panic(ErrWrongPayment)
+	}
+	note = strings.TrimSpace(note)
+	if err := checkNote(note); err != nil {
+		panic(err)
 	}
 	s := mustSong(id)
 	patron := cur.Previous().Address()
@@ -209,6 +250,7 @@ func Queue(cur realm, id int) {
 		Start:  start,
 		End:    start + s.Tune.PlayMs(LoopsPerPlay),
 		Paid:   paid,
+		Note:   note,
 	}
 	queue = append(queue, p)
 
@@ -219,18 +261,21 @@ func Queue(cur realm, id int) {
 	s.Revenue += paid
 	totalIn += paid
 	payRoyalties(s, paid)
+	patronPaid(patron, paid, true)
+	logEvent(Event{Kind: "play", Song: s.ID, Who: patron, Amount: paid, Note: note})
 
 	chain.Emit("Queued",
 		"id", strconv.Itoa(s.ID),
 		"patron", patron.String(),
 		"start", strconv.FormatInt(p.Start, 10),
 		"end", strconv.FormatInt(p.End, 10),
+		"note", note,
 	)
 }
 
 // Tip sends the attached ugnot to song id's composer (and up its remix
-// tree). Attach at least MinTip.
-func Tip(cur realm, id int) {
+// tree). Attach at least MinTip. note is an optional message for them.
+func Tip(cur realm, id int, note string) {
 	// Same payment guard pair as Queue.
 	if !cur.Previous().IsUserCall() {
 		panic(ErrNotUserCall)
@@ -238,6 +283,10 @@ func Tip(cur realm, id int) {
 	paid := takePayment()
 	if paid < MinTip {
 		panic(ErrTipTooSmall)
+	}
+	note = strings.TrimSpace(note)
+	if err := checkNote(note); err != nil {
+		panic(err)
 	}
 	s := mustSong(id)
 	tipper := cur.Previous().Address()
@@ -248,11 +297,14 @@ func Tip(cur realm, id int) {
 	s.Revenue += paid
 	totalIn += paid
 	payRoyalties(s, paid)
+	patronPaid(tipper, paid, false)
+	logEvent(Event{Kind: "tip", Song: s.ID, Who: tipper, Amount: paid, Note: note})
 
 	chain.Emit("Tipped",
 		"id", strconv.Itoa(s.ID),
 		"tipper", tipper.String(),
 		"amount", strconv.FormatInt(paid, 10),
+		"note", note,
 	)
 }
 
@@ -270,6 +322,7 @@ func Claim(cur realm) int64 {
 
 	bnk := banker.NewBanker(banker.BankerTypeRealmSend, cur)
 	bnk.SendCoins(cur.Address(), who, chain.NewCoins(chain.NewCoin(denom, amount)))
+	logEvent(Event{Kind: "claim", Who: who, Amount: amount})
 
 	chain.Emit("Claimed",
 		"composer", who.String(),
@@ -350,6 +403,39 @@ func prune(now int64) {
 	queue = append([]Play{}, queue[i:]...)
 }
 
+// logEvent adds a line to the room's log, dropping the oldest past FeedSize.
+func logEvent(e Event) {
+	e.At = nowMs()
+	feed = append(feed, e)
+	if over := len(feed) - FeedSize; over > 0 {
+		feed = append([]Event{}, feed[over:]...)
+	}
+}
+
+// patronPaid adds a coin to what addr has put in the jukebox.
+func patronPaid(addr address, amount int64, play bool) {
+	p := patronOf(addr)
+	if p == nil {
+		p = &Patron{}
+		patrons.Set(addr.String(), p)
+	}
+	if play {
+		p.Plays++
+	} else {
+		p.Tips++
+	}
+	p.Spent += amount
+	p.Last = nowMs()
+}
+
+func patronOf(addr address) *Patron {
+	v := patrons.Get(addr.String())
+	if v == nil {
+		return nil
+	}
+	return v.(*Patron)
+}
+
 func getSong(id int) (*Song, bool) {
 	v := songs.Get(pad(id))
 	if v == nil {
@@ -367,19 +453,34 @@ func mustSong(id int) *Song {
 }
 
 func checkTitle(title string) error {
-	if len(title) == 0 || len(title) > MaxTitleBytes || !utf8.ValidString(title) {
+	if len(title) == 0 || len(title) > MaxTitleBytes || !printable(title) {
 		return ErrTitle
 	}
-	for _, r := range title {
-		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) {
-			return ErrTitle
-		}
-		// Bidi overrides and zero-width characters can disguise a title.
-		if (r >= 0x200b && r <= 0x200f) || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) || r == 0xfeff {
-			return ErrTitle
-		}
+	return nil
+}
+
+// checkNote allows an empty dedication.
+func checkNote(note string) error {
+	if len(note) > MaxNoteBytes || !printable(note) {
+		return ErrNote
 	}
 	return nil
+}
+
+func printable(text string) bool {
+	if !utf8.ValidString(text) {
+		return false
+	}
+	for _, r := range text {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) {
+			return false
+		}
+		// Bidi overrides and zero-width characters can disguise text.
+		if (r >= 0x200b && r <= 0x200f) || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) || r == 0xfeff {
+			return false
+		}
+	}
+	return true
 }
 
 func nowMs() int64 {
