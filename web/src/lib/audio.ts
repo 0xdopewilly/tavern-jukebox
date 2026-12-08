@@ -18,6 +18,8 @@ export class Engine {
   private tap!: GainNode;
   private quiet = 0;
   private verb!: ConvolverNode;
+  /** Each bus's way in for the keys, through the suitcase tremolo. */
+  private keys = new Map<GainNode, AudioNode>();
   private noise!: AudioBuffer;
   private timer = 0;
   private plays: Play[] = [];
@@ -84,12 +86,22 @@ export class Engine {
     this.loud();
     const when = this.ctx!.currentTime + 0.01;
     const step = stepMs(t.bpm) / 1000;
-    const one: Tune = { ...t, kick: ".".repeat(STEPS), snare: ".".repeat(STEPS), hat: ".".repeat(STEPS), bass: ".".repeat(STEPS), lead: ".".repeat(STEPS) };
+    const one: Tune = {
+      ...t,
+      kick: ".".repeat(STEPS),
+      snare: ".".repeat(STEPS),
+      hat: ".".repeat(STEPS),
+      bass: ".".repeat(STEPS),
+      lead: ".".repeat(STEPS),
+    };
     one[track] = t[track];
     this.note(one, s, when, step, this.tap);
     if (!this.on && !this.previewing) {
       clearTimeout(this.quiet);
-      this.quiet = window.setTimeout(() => !this.on && !this.previewing && this.out.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.2), 2500);
+      this.quiet = window.setTimeout(
+        () => !this.on && !this.previewing && this.out.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.2),
+        2500,
+      );
     }
   }
 
@@ -183,27 +195,54 @@ export class Engine {
     comp.release.value = 0.2;
     this.analyser = c.createAnalyser();
     this.analyser.fftSize = 256;
-    this.out.connect(comp).connect(this.analyser).connect(c.destination);
+    // A little tape: soft saturation, a touch more low end, the top rolled
+    // off, so the band sounds like it's in the room rather than in a chip.
+    const tape = c.createWaveShaper();
+    tape.curve = softClip(1.4);
+    tape.oversample = "2x";
+    const body = c.createBiquadFilter();
+    body.type = "lowshelf";
+    body.frequency.value = 180;
+    body.gain.value = 2.5;
+    const air = c.createBiquadFilter();
+    air.type = "highshelf";
+    air.frequency.value = 5600;
+    air.gain.value = -4;
+    this.out.connect(tape).connect(body).connect(air).connect(comp).connect(this.analyser).connect(c.destination);
 
     this.room = c.createGain();
     this.preview = c.createGain();
     this.preview.gain.value = 0;
     this.tap = c.createGain();
     this.tap.gain.value = 0.9;
-    // The tavern: a short, warm room.
+    // The tavern: a short, warm, wooden room.
     this.verb = c.createConvolver();
-    this.verb.buffer = impulse(c, 1.6, 2.6);
+    this.verb.buffer = impulse(c, 1.8, 2.8);
+    const dark = c.createBiquadFilter();
+    dark.type = "lowpass";
+    dark.frequency.value = 3600;
     const wet = c.createGain();
-    wet.gain.value = 0.16;
+    wet.gain.value = 0.2;
     const tone = c.createBiquadFilter();
     tone.type = "lowpass";
-    tone.frequency.value = 5200;
+    tone.frequency.value = 7000;
+    // The electric piano's tremolo sways it gently left and right.
+    const sway = c.createOscillator();
+    sway.frequency.value = 4.4;
+    const depth = c.createGain();
+    depth.gain.value = 0.32;
+    sway.connect(depth);
+    sway.start();
     for (const g of [this.room, this.preview, this.tap]) {
       g.connect(tone);
       g.connect(this.verb);
+      const pan = c.createStereoPanner();
+      depth.connect(pan.pan);
+      pan.connect(g);
+      this.keys.set(g, pan);
     }
     tone.connect(this.out);
-    this.verb.connect(wet).connect(this.out);
+    this.verb.connect(dark).connect(wet).connect(this.out);
 
     const len = c.sampleRate;
     this.noise = c.createBuffer(1, len, c.sampleRate);
@@ -272,130 +311,162 @@ export class Engine {
     if (lm >= 0) this.lead(when, freq(lm), length(t, "lead", s) * step, bus);
   }
 
+  // ------------------------------------------------------------- the band
+
+  /** A felt beater on a small kick drum: round, not a thud from a chip. */
   private kick(t: number, v: number, bus: GainNode) {
     const c = this.ctx!;
     const o = c.createOscillator();
     const g = c.createGain();
     o.type = "sine";
-    o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(44, t + 0.12);
+    o.frequency.setValueAtTime(118, t);
+    o.frequency.exponentialRampToValueAtTime(47, t + 0.09);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(v, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    g.gain.exponentialRampToValueAtTime(v * 0.95, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
     o.connect(g).connect(bus);
     o.start(t);
-    o.stop(t + 0.45);
-    // A felt beater click on top.
-    this.burst(t, 0.012, 1800, "bandpass", v * 0.25, bus);
+    o.stop(t + 0.4);
+    this.burst(t, 0.014, 900, "lowpass", v * 0.16, bus);
   }
 
+  /** Brushes on the snare: a swish with a little skin under it. */
   private snare(t: number, v: number, bus: GainNode) {
-    this.burst(t, 0.2, 1700, "highpass", v, bus);
+    this.burst(t, 0.24, 2400, "bandpass", v * 0.7, bus, 0.014, 0.6);
+    this.burst(t, 0.07, 5200, "highpass", v * 0.12, bus);
     const c = this.ctx!;
     const o = c.createOscillator();
     const g = c.createGain();
     o.type = "triangle";
-    o.frequency.setValueAtTime(220, t);
-    o.frequency.exponentialRampToValueAtTime(160, t + 0.08);
-    g.gain.setValueAtTime(v * 0.6, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    o.frequency.setValueAtTime(190, t);
+    o.frequency.exponentialRampToValueAtTime(150, t + 0.07);
+    g.gain.setValueAtTime(v * 0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
     o.connect(g).connect(bus);
     o.start(t);
-    o.stop(t + 0.12);
+    o.stop(t + 0.1);
   }
 
+  /** A light stick on a dark cymbal; accents ring a little longer. */
   private hat(t: number, open: boolean, bus: GainNode) {
-    this.burst(t, open ? 0.22 : 0.045, 8000, "highpass", open ? 0.2 : 0.16, bus);
+    const human = 0.85 + Math.random() * 0.3;
+    this.burst(t, open ? 0.26 : 0.04, 8600, "bandpass", (open ? 0.12 : 0.09) * human, bus, 0.001, 0.8);
   }
 
-  private burst(t: number, d: number, f: number, type: BiquadFilterType, v: number, bus: GainNode) {
+  private burst(t: number, d: number, f: number, type: BiquadFilterType, v: number, bus: GainNode, attack = 0, q = 1) {
     const c = this.ctx!;
     const src = c.createBufferSource();
     src.buffer = this.noise;
     const flt = c.createBiquadFilter();
     flt.type = type;
     flt.frequency.value = f;
+    flt.Q.value = q;
     const g = c.createGain();
-    g.gain.setValueAtTime(v, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    if (attack > 0) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + attack);
+    } else {
+      g.gain.setValueAtTime(v, t);
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + d);
     src.connect(flt).connect(g).connect(bus);
     src.start(t, Math.random() * 0.5);
-    src.stop(t + d + 0.02);
+    src.stop(t + attack + d + 0.02);
   }
 
+  /** An upright bass, plucked: the string speaks bright, then rounds off and
+   * dies away, with the thump of the finger on it. */
   private bass(t: number, f: number, d: number, bus: GainNode) {
     const c = this.ctx!;
-    const g = c.createGain();
+    const end = t + Math.max(0.1, d * 0.95);
+    const amp = c.createGain();
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(0.5, t + 0.005);
+    amp.gain.setTargetAtTime(0.14, t + 0.01, 0.2);
+    amp.gain.setTargetAtTime(0.0001, end, 0.045);
     const lp = c.createBiquadFilter();
     lp.type = "lowpass";
-    lp.Q.value = 6;
-    lp.frequency.setValueAtTime(900, t);
-    lp.frequency.exponentialRampToValueAtTime(220, t + Math.min(d, 0.3));
-    const end = t + d * 0.96;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.34, t + 0.01);
-    g.gain.setTargetAtTime(0.22, t + 0.05, 0.1);
-    g.gain.setTargetAtTime(0.0001, end, 0.03);
-    for (const det of [-6, 6]) {
-      const o = c.createOscillator();
-      o.type = "sawtooth";
-      o.frequency.value = f;
-      o.detune.value = det;
-      o.connect(lp);
-      o.start(t);
-      o.stop(end + 0.2);
-    }
-    const sub = c.createOscillator();
-    sub.type = "sine";
-    sub.frequency.value = f / 2;
-    const sg = c.createGain();
-    sg.gain.value = 0.5;
-    sub.connect(sg).connect(g);
-    sub.start(t);
-    sub.stop(end + 0.2);
-    lp.connect(g).connect(bus);
-  }
-
-  private lead(t: number, f: number, d: number, bus: GainNode) {
-    const c = this.ctx!;
-    const g = c.createGain();
-    const lp = c.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.setValueAtTime(3200, t);
-    lp.frequency.exponentialRampToValueAtTime(1400, t + 0.25);
-    const end = t + d * 0.92;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
-    g.gain.setTargetAtTime(0.11, t + 0.04, 0.12);
-    g.gain.setTargetAtTime(0.0001, end, 0.05);
-    const vib = c.createOscillator();
-    const vg = c.createGain();
-    vib.frequency.value = 5.2;
-    vg.gain.setValueAtTime(0, t);
-    vg.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.35, d));
-    vib.connect(vg);
-    for (const [type, det, lvl] of [
-      ["square", -4, 0.5],
-      ["triangle", 5, 0.9],
+    lp.Q.value = 0.9;
+    lp.frequency.setValueAtTime(1600, t);
+    lp.frequency.setTargetAtTime(360, t + 0.005, 0.06);
+    for (const [type, lvl] of [
+      ["triangle", 0.75],
+      ["sine", 0.7],
+      ["sawtooth", 0.1],
     ] as const) {
       const o = c.createOscillator();
       o.type = type;
       o.frequency.value = f;
-      o.detune.value = det;
-      vg.connect(o.frequency);
+      // The string is pulled a hair sharp and settles.
+      o.detune.setValueAtTime(14, t);
+      o.detune.setTargetAtTime(0, t, 0.025);
       const og = c.createGain();
       og.gain.value = lvl;
       o.connect(og).connect(lp);
       o.start(t);
       o.stop(end + 0.3);
     }
-    vib.start(t);
-    vib.stop(end + 0.3);
-    lp.connect(g).connect(bus);
+    lp.connect(amp).connect(bus);
+    this.burst(t, 0.035, 520, "lowpass", 0.2, bus);
+  }
+
+  /** An electric piano: two sine waves, one bending the other (FM), struck
+   * bright and settling round, with the tine's ping on top and the
+   * suitcase tremolo on the way out. */
+  private lead(t: number, f: number, d: number, bus: GainNode) {
+    const c = this.ctx!;
+    const end = t + Math.max(0.08, d * 0.95);
+    const amp = c.createGain();
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(0.19, t + 0.005);
+    amp.gain.setTargetAtTime(0.075, t + 0.01, 0.5);
+    amp.gain.setTargetAtTime(0.0001, end, 0.1);
+
+    const car = c.createOscillator();
+    car.frequency.value = f;
+    const mod = c.createOscillator();
+    mod.frequency.value = f;
+    const index = c.createGain();
+    // Softer bark up high, where FM turns glassy.
+    const k = f * (f > 650 ? 1.1 : 1.9);
+    index.gain.setValueAtTime(k, t);
+    index.gain.setTargetAtTime(k * 0.16, t + 0.004, 0.22);
+    mod.connect(index).connect(car.frequency);
+
+    const tine = c.createOscillator();
+    tine.frequency.value = f * 4;
+    const tg = c.createGain();
+    tg.gain.setValueAtTime(0.0001, t);
+    tg.gain.exponentialRampToValueAtTime(0.05, t + 0.002);
+    tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    tine.connect(tg).connect(amp);
+
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 4800;
+    lp.Q.value = 0.5;
+    car.connect(amp);
+    amp.connect(lp).connect(this.keys.get(bus) ?? bus);
+    for (const o of [car, mod, tine]) {
+      o.start(t);
+      o.stop(end + 0.7);
+    }
   }
 }
 
 const freq = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+
+/** A gentle tanh curve at unity gain: quiet signals pass untouched, peaks
+ * round off instead of clipping. */
+function softClip(drive: number) {
+  const n = 2048;
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    curve[i] = Math.tanh(x * drive) / drive;
+  }
+  return curve;
+}
 
 function impulse(c: AudioContext, secs: number, decay: number) {
   const len = Math.floor(c.sampleRate * secs);
