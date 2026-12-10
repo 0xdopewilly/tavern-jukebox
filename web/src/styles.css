@@ -3675,3 +3675,70 @@ a.node:hover .node-disc {
 .slip figcaption a {
   color: inherit;
 }
+
+/* ------------------------------------------------------------ fit and finish */
+
+/* The lamp's pool of light spills past the hero on purpose; it must never
+   make the page wider than the screen (phones widen the layout to fit it). */
+html {
+  overflow-x: clip;
+}
+.hero {
+  overflow-x: clip;
+}
+
+/* A laptop screen fits the whole now-playing card, buttons included, above
+   the little player in the corner. */
+@media (min-width: 901px) and (max-height: 980px) {
+  .now-card {
+    gap: 11px;
+  }
+  .specs dt,
+  .specs dd {
+    padding: 7px 0;
+  }
+  .hero {
+    padding-top: 88px;
+  }
+}
+
+/* An address on a coaster is set in mono so it fits on one line. */
+.coaster-name.is-addr {
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.mini-text .mono {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foot-links {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.foot-links a {
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .docs-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coaster-line {
+    font-size: 11px;
+  }
+}
+
+/* On a phone a beat is only a few lamps wide: name the bars, skip the beats. */
+@media (max-width: 600px) {
+  .wall-beats .beat {
+    visibility: hidden;
+  }
+}
+
+.rec-meta > span {
+  white-space: nowrap;
+}

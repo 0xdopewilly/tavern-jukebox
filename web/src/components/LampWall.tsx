@@ -100,7 +100,9 @@ export function Wall({ tune, pos: where }: { tune: Tune; pos: () => number }) {
       <span />
       <div className="wall-beats">
         {Array.from({ length: 8 }, (_, i) => (
-          <span key={i}>{i === 0 ? <>bar&nbsp;1</> : i === 4 ? <>bar&nbsp;2</> : (i % 4) + 1}</span>
+          <span key={i} className={i % 4 ? "beat" : "bar"}>
+            {i === 0 ? <>bar&nbsp;1</> : i === 4 ? <>bar&nbsp;2</> : (i % 4) + 1}
+          </span>
         ))}
       </div>
       {DRUMS.map((tr) => (

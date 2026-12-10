@@ -122,16 +122,24 @@ export function SongPage({ id }: { id: number }) {
               </dd>
             </div>
             <div>
-              <dt>Earned</dt>
+              <dt>Paid in</dt>
               <dd>
                 {gnot(song.revenue)} GNOT
                 {song.tips > 0 && <span className="mono"> · {gnot(song.tips)} of it in tips</span>}
               </dd>
             </div>
-            {(song.upstream > 0 || parent) && (
+            {parent && (
               <div>
                 <dt>Passed up</dt>
-                <dd>{gnot(song.upstream)} GNOT to the songs it came from</dd>
+                {/* Every coin that reaches a remix, its own or one passed up
+                    from below, sends a fifth of itself on to the parent. */}
+                <dd>{gnot(Math.floor(((song.revenue + song.upstream) * 20) / 100))} GNOT to the songs it came from</dd>
+              </div>
+            )}
+            {song.upstream > 0 && (
+              <div>
+                <dt>From remixes</dt>
+                <dd>{gnot(song.upstream)} GNOT from the songs made out of it</dd>
               </div>
             )}
           </dl>
@@ -355,7 +363,7 @@ function Node({ s, role, here }: { s: Song; role: string; here?: boolean }) {
         </span>
         <b>{s.title}</b>
         <span className="node-meta">
-          {who(s.name, s.composer)} · {s.plays} plays
+          {who(s.name, s.composer)} · {s.plays} play{s.plays === 1 ? "" : "s"}
         </span>
       </span>
     </>

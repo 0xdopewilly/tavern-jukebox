@@ -162,7 +162,9 @@ function Coaster({ r, rank, mine }: { r: Regular; rank: number; mine: boolean })
       }}
     >
       <span className="mono coaster-rank">No. {rank}</span>
-      <span className="coaster-name">{mine ? "You" : who(r.name, r.address)}</span>
+      <span className={`coaster-name ${mine || r.name || isHouse(r.address) ? "" : "is-addr"}`}>
+        {mine ? "You" : who(r.name, r.address)}
+      </span>
       <span className="coaster-line">
         {r.played} song{r.played === 1 ? "" : "s"} played
         {r.tipped ? ` · ${r.tipped} tip${r.tipped === 1 ? "" : "s"}` : ""}

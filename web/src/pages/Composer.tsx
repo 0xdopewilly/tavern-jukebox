@@ -163,7 +163,7 @@ function Spine({ s }: { s: Song }) {
         {s.key} {scaleLabel(s.scale)} · {s.bpm} bpm
       </span>
       <span className="spine-meta mono">
-        {s.plays} plays · {gnot(s.revenue)} GNOT{s.remixes ? ` · ${s.remixes} remix${s.remixes > 1 ? "es" : ""}` : ""}
+        {s.plays} play{s.plays === 1 ? "" : "s"} · {gnot(s.revenue)} GNOT{s.remixes ? ` · ${s.remixes} remix${s.remixes > 1 ? "es" : ""}` : ""}
       </span>
       <span className="tilt-light" aria-hidden />
     </a>

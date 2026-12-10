@@ -39,6 +39,9 @@ const ordered = (n: Now): Play[] =>
 
 let timers: number[] = [];
 let paid: Play[] = []; // plays someone paid for, as the chain reports them
+// Block time of the newest answer, so an answer from a node that's behind
+// can't wind the room back.
+let lastNow = 0;
 
 const CHANGEOVER = 4000;
 
@@ -60,6 +63,8 @@ function withHouse(real: Play[], t = Date.now()): Play[] {
 async function pollChain(net: Net) {
   try {
     const now = await reads.now(net);
+    if (now.now < lastNow) return; // a lagging node; the next poll will do
+    lastNow = now.now;
     // Keep plays we already knew that have since dropped off the list, so
     // the night strip doesn't lose its past.
     const known = new Map(paid.map((p) => [p.start, p]));
@@ -84,12 +89,16 @@ async function pollChain(net: Net) {
 async function pollSongs(net: Net) {
   try {
     const { songs } = await reads.songs(net, "new", 0, 50);
-    set({ songs });
+    // Records are never unpressed, so fewer of them means a node that's behind.
+    const known = state.songs === demoSongs ? 0 : state.songs.length;
+    if (songs.length >= known) set({ songs });
   } catch {
     /* the next poll tries again */
   }
   try {
     const [{ patrons }, stats] = await Promise.all([reads.regulars(net, 8), reads.stats(net)]);
+    const was = state.stats;
+    if (was && (stats.paidIn < was.paidIn || stats.songs < was.songs)) return; // behind
     set({ regulars: patrons, stats });
   } catch {
     /* the next poll tries again */

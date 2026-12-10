@@ -49,7 +49,7 @@ export function MiniPlayer() {
           ? `Waiting for ${next[0].title}`
           : "The room is quiet"
       : "Sound is off";
-  const sub = on || listening ? (on ? "listening with the room" : "") : "tap to listen with the room";
+  const sub = on || listening ? (on ? "listening with the room" : "") : "tap to hear the room";
 
   return (
     <div className="mini">

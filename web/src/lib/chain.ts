@@ -40,7 +40,28 @@ function unwrap(raw: string): string {
   throw new Error(`unexpected query result: ${raw.slice(0, 80)}`);
 }
 
+/** Onyx's public RPC sits in front of several nodes, and now and then one
+ * hangs, fails or lags behind. Each read gets a deadline and two more tries,
+ * which usually land on a healthy node. */
 export async function qeval(net: Net, expr: string, signal?: AbortSignal): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await qevalOnce(net, expr, withDeadline(signal, 12_000));
+    } catch (e) {
+      if (signal?.aborted || attempt === 2) throw e;
+      await new Promise((r) => setTimeout(r, 400 + attempt * 800));
+    }
+  }
+}
+
+function withDeadline(signal: AbortSignal | undefined, ms: number): AbortSignal | undefined {
+  if (typeof AbortSignal.timeout !== "function") return signal;
+  const t = AbortSignal.timeout(ms);
+  if (!signal) return t;
+  return typeof AbortSignal.any === "function" ? AbortSignal.any([signal, t]) : signal;
+}
+
+async function qevalOnce(net: Net, expr: string, signal?: AbortSignal): Promise<string> {
   const res = await fetch(NETS[net].rpc, {
     method: "POST",
     headers: { "content-type": "application/json" },
