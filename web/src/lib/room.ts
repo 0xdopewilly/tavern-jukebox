@@ -42,6 +42,16 @@ let paid: Play[] = []; // plays someone paid for, as the chain reports them
 // Block time of the newest answer, so an answer from a node that's behind
 // can't wind the room back.
 let lastNow = 0;
+// After a failed read the room asks less and less often (up to once a
+// minute) until the chain answers again. A rate-limited RPC bans for
+// minutes, and every request during the ban only extends it.
+let fails = 0;
+let quietUntil = 0;
+const resting = () => Date.now() < quietUntil;
+const failed = () => {
+  fails++;
+  quietUntil = Date.now() + Math.min(60_000, 1500 * 2 ** fails);
+};
 
 const CHANGEOVER = 4000;
 
@@ -61,8 +71,10 @@ function withHouse(real: Play[], t = Date.now()): Play[] {
 }
 
 async function pollChain(net: Net) {
+  if (resting()) return;
   try {
     const now = await reads.now(net);
+    fails = 0;
     if (now.now < lastNow) return; // a lagging node; the next poll will do
     lastNow = now.now;
     // Keep plays we already knew that have since dropped off the list, so
@@ -78,6 +90,7 @@ async function pollChain(net: Net) {
       note: null,
     });
   } catch (e) {
+    failed();
     if (!state.loaded && wantedSource() === "onyx") return fallBack();
     set({
       plays: withHouse(paid),
@@ -87,6 +100,7 @@ async function pollChain(net: Net) {
 }
 
 async function pollSongs(net: Net) {
+  if (resting()) return;
   try {
     const { songs } = await reads.songs(net, "new", 0, 50);
     // Records are never unpressed, so fewer of them means a node that's behind.

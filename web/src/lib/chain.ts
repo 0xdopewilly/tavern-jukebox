@@ -48,11 +48,14 @@ export async function qeval(net: Net, expr: string, signal?: AbortSignal): Promi
     try {
       return await qevalOnce(net, expr, withDeadline(signal, 12_000));
     } catch (e) {
-      if (signal?.aborted || attempt === 2) throw e;
+      // "Too many requests" means wait for the next poll, not try again now.
+      if (signal?.aborted || attempt === 2 || (e as Error).message === BUSY) throw e;
       await new Promise((r) => setTimeout(r, 400 + attempt * 800));
     }
   }
 }
+
+const BUSY = "the chain's RPC is busy; trying again shortly";
 
 function withDeadline(signal: AbortSignal | undefined, ms: number): AbortSignal | undefined {
   if (typeof AbortSignal.timeout !== "function") return signal;
@@ -73,6 +76,7 @@ async function qevalOnce(net: Net, expr: string, signal?: AbortSignal): Promise<
     }),
     signal,
   });
+  if (res.status === 429) throw new Error(BUSY);
   const body = await res.json();
   const base = body?.result?.response?.ResponseBase;
   if (!base) throw new Error(body?.error?.message || "no response from the chain");
