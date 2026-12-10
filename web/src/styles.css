@@ -3742,3 +3742,14 @@ html {
 .rec-meta > span {
   white-space: nowrap;
 }
+
+.pay {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pay-extra {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}

@@ -242,7 +242,7 @@ function QueueFlow(s: { id: number; title: string; keyIndex: number; parentTitle
         />
       }
       rows={[
-        ["You pay", "1 GNOT"],
+        ["You pay", <Pay coin="1 GNOT" extra="about 0.2 GNOT" />],
         ["It goes to", s.parentTitle ? `80% to its composer, 20% up to “${s.parentTitle}”` : "All of it to the composer"],
         ["It starts", `in about ${clock(startsIn())}, for everyone in the room`],
       ]}
@@ -307,7 +307,7 @@ function TipFlow(s: { id: number; title: string }) {
         </>
       }
       rows={[
-        ["You send", `${gnot(amt)} GNOT`],
+        ["You send", <Pay coin={`${gnot(amt)} GNOT`} extra="a little" />],
         ["It goes to", "The composer, with 20% passed up if it's a remix"],
       ]}
       cta={`Tip ${gnot(amt)} GNOT`}
@@ -516,7 +516,7 @@ function StackFlow() {
         </>
       }
       rows={[
-        ["You pay", `${n} GNOT, in one transaction`],
+        ["You pay", <Pay coin={`${n} GNOT, in one transaction`} extra={`about ${(0.05 + 0.16 * n).toFixed(1)} GNOT`} />],
         ["It goes to", "Each record's composer, with 20% up the line for remixes"],
         [
           "All or none",
@@ -553,5 +553,16 @@ function StackFlow() {
         );
       }}
     />
+  );
+}
+
+/** The coin, and what gno.land itself charges on top: the network fee and a
+ * storage deposit for the bytes the call writes (the queue, the bar's tab). */
+function Pay({ coin, extra }: { coin: string; extra: string }) {
+  return (
+    <span className="pay">
+      {coin}
+      <span className="pay-extra">+ {extra} in network fee and storage deposit</span>
+    </span>
   );
 }

@@ -72,7 +72,8 @@ export function Docs() {
             <Rise as="h2" text="Where a coin goes" inView />
             <p>
               A play costs exactly 1 GNOT. Tips start at 0.01 GNOT. All of it goes to composers. There's no house cut and no admin
-              key; the realm can't be paused or drained.
+              key; the realm can't be paused or drained. On top of the coin, gno.land charges its network fee and a storage
+              deposit for the bytes your call writes, about 0.2 GNOT for a play. Those are the chain's, not the jukebox's.
             </p>
             <p>
               An original keeps everything it earns. A remix keeps 80% and passes 20% to the song it came from, which keeps 80% of

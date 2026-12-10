@@ -108,7 +108,7 @@ web/              the room: React, a Web Audio synth, a three.js record changer,
 scripts/          deploy, call and seed helpers (testnet deployer only)
 ```
 
-The web app reads the chain with `vm/qeval` over the public RPC and writes through [Adena](https://www.adena.app). Without Adena, every action falls back to the same call on gnoweb. Fees follow the chain's going gas price, so a single call costs about 0.03 GNOT.
+The web app reads the chain with `vm/qeval` over the public RPC and writes through [Adena](https://www.adena.app). Without Adena, every action falls back to the same call on gnoweb. Fees follow the chain's going gas price, so a single call costs about 0.03 GNOT. Gno also takes a storage deposit for the bytes a call writes; a play writes about 0.15 GNOT's worth. The sheets show both before you sign.
 
 ## Run it yourself
 
