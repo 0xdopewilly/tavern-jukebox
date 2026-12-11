@@ -64,7 +64,9 @@ function withHouse(real: Play[], t = Date.now()): Play[] {
     if (real.some((r) => h.start >= r.start - CHANGEOVER && h.start < r.end + CHANGEOVER)) continue;
     const next = real.find((r) => r.start > h.start);
     const end = next ? Math.min(h.end, next.start - CHANGEOVER) : h.end;
-    if (end - h.start < 1500) continue;
+    // A house record cut to a few seconds would only flash its title on the
+    // card; leave the gap to "up next" instead.
+    if (end - h.start < 10_000) continue;
     out.push(end === h.end ? h : { ...h, end });
   }
   return out.sort((a, b) => a.start - b.start);

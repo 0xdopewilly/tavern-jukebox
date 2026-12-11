@@ -46,7 +46,10 @@ export function go(to: string) {
   if (same) {
     route = parse(url.pathname, url.hash.slice(1));
     emit();
+    // Same page: a hash scrolls to its section, no hash goes back to the top
+    // (e.g. "Back to the room" from the selections on the home page).
     if (url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
+    else scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
   swap(() => {
