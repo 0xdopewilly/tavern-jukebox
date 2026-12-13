@@ -5,3 +5,4 @@ node_modules/
 dist/
 .vercel
 *.log
+web/public/demo.mp4
