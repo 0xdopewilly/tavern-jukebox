@@ -231,6 +231,9 @@ export function App() {
         <nav className="foot-links" aria-label="More">
           <a href="/studio">Write a song</a>
           <a href="/docs">How it works</a>
+          <a href="https://youtu.be/Zp4B-pDF7ew" target="_blank" rel="noreferrer">
+            Watch the film ↗
+          </a>
           <a href="https://github.com/0xdopewilly/tavern-jukebox" target="_blank" rel="noreferrer">
             Source ↗
           </a>

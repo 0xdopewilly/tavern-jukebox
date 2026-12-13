@@ -4,7 +4,7 @@ A jukebox the whole of gno.land shares. Anyone can write a two-bar loop and pres
 
 No admin, no house cut, no server. The songs, the queue and every coin live in one realm.
 
-**Live:** [tavern-jukebox.vercel.app](https://tavern-jukebox.vercel.app) · **Realm:** [`gno.land/r/nym-jukebox777/jukebox/v2`](https://onyx.testnets.gno.land/r/nym-jukebox777/jukebox/v2) on the Onyx testnet
+**Live:** [tavern-jukebox.vercel.app](https://tavern-jukebox.vercel.app) · **Realm:** [`gno.land/r/nym-jukebox777/jukebox/v2`](https://onyx.testnets.gno.land/r/nym-jukebox777/jukebox/v2) on the Onyx testnet · **Demo film (2 min):** [youtu.be/Zp4B-pDF7ew](https://youtu.be/Zp4B-pDF7ew)
 
 ![The room: the record on the platter, the queue stacked on the post, the arm on the groove](docs/img/room.jpg)
 
