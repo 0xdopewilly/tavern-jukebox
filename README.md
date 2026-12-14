@@ -81,7 +81,7 @@ lead=5-3-1---3-5-6-5-8-6-5-3-2---1---
 
 Two bars, 32 sixteenth-note steps, five parts. Drums are `.` (rest), `x` (hit) and `X` (accent). Melody steps are scale degrees `1`–`9`, with `-` holding the note before it. Tempo runs from 60 to 180 bpm, in any key, in major, minor, dorian or either pentatonic scale.
 
-The package [`gno.land/p/nym-jukebox777/tune`](gno/p/tune) parses this, rejects anything malformed, and writes it back in one canonical form. That makes "the same song" a byte-for-byte check. The realm refuses an exact copy of a song that's already there (`this exact tune is already on the jukebox; remix it instead`), so the only way to build on someone's song is a remix that pays them, and a remix has to change something. The same package renders the SVG score that gnoweb shows, and the JSON the web app reads. Any other realm can import it.
+The package [`gno.land/p/nym-jukebox777/tune`](gno/p/tune) parses this, rejects anything malformed, and writes it back in one canonical form. That makes "the same song" a byte-for-byte check. The realm refuses an exact copy of a song that's already there and points to a remix instead (`this exact tune is already on the jukebox; remix it instead`), which pays the song's writer. A remix has to change something. The same package renders the SVG score that gnoweb shows, and the JSON the web app reads. Any other realm can import it.
 
 ### The room keeps time on chain
 
