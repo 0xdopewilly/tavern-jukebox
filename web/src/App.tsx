@@ -12,7 +12,7 @@ import { Sheet } from "./components/sheet";
 import { StackBar } from "./components/StackBar";
 import { Toasts } from "./components/toast";
 import { Rise } from "./components/motion";
-import { NETS, PKG } from "./lib/chain";
+import { NETS, realmUrl } from "./lib/chain";
 import { startRoom, useRoom } from "./lib/room";
 import { go, interceptLinks, useRoute, type Route } from "./lib/router";
 import { connect, hasAdena, useWallet } from "./lib/wallet";
@@ -158,7 +158,7 @@ export function App() {
 
   const onConnect = async () => {
     if (wallet.address) return go(`/composer/${wallet.address}`);
-    if (room.source === "demo") return toast("The demo room needs no wallet. Open the site without ?net=demo to use Onyx.");
+    if (room.source === "demo") return toast("The demo room needs no wallet. Open the site without ?net=demo to use the chain.");
     if (!hasAdena()) return toast("Install the Adena wallet to pay from this page, or use the gnoweb links on each record.");
     try {
       await connect(room.source);
@@ -238,7 +238,7 @@ export function App() {
             Source ↗
           </a>
           {room.source !== "demo" && (
-            <a href={`${NETS[room.source].gnoweb}/r/${PKG.replace("gno.land/r/", "")}`} target="_blank" rel="noreferrer">
+            <a href={realmUrl(room.source)} target="_blank" rel="noreferrer">
               gnoweb ↗
             </a>
           )}

@@ -65,7 +65,7 @@ export function AtTheBar() {
           {feed.length ? null : (
             <p className="tab-empty">
               {demo
-                ? "In the demo room nothing is paid, so the tab stays empty. On Onyx, every coin and its dedication lands here."
+                ? "In the demo room nothing is paid, so the tab stays empty. On the chain, every coin and its dedication lands here."
                 : "The tab is empty. Drop a coin with a dedication and it's the first thing the room reads."}
             </p>
           )}

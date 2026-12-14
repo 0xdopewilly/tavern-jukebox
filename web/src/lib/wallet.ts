@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { NETS, PKG, gasPrice, type Net } from "./chain";
+import { NETS, gasPrice, type Net } from "./chain";
 
 // Adena is gno.land's browser wallet. Without it, every action falls back to
 // a gnoweb link that opens the same call in the chain's own page.
@@ -119,7 +119,7 @@ export async function callMany(net: Net, calls: Call[]) {
       value: {
         caller: state.address!,
         send: c.send ? `${c.send}ugnot` : "",
-        pkg_path: PKG,
+        pkg_path: NETS[net].pkg,
         func: c.func,
         args: c.args,
       },
@@ -133,7 +133,7 @@ export async function callMany(net: Net, calls: Call[]) {
 
 /** The same call as a gnoweb page, for people without Adena. */
 export function txlink(net: Net, func: string, args: Record<string, string>, sendUgnot = 0) {
-  const path = PKG.replace(/^gno\.land/, "");
+  const path = NETS[net].pkg.replace(/^gno\.land/, "");
   const q = new URLSearchParams({ func, ...args });
   if (sendUgnot) q.set(".send", `${sendUgnot}ugnot`);
   return `${NETS[net].gnoweb}${path}$help&${q.toString()}`;

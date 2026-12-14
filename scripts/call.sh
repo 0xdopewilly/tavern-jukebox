@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: NET=local|onyx scripts/call.sh <Func> [-send 1000000ugnot] -- <arg> <arg> ...
-# Signs with the jukebox deployer key (testnet only).
+# Usage: NET=local|onyx|mainnet scripts/call.sh <Func> [-send 1000000ugnot] -- <arg> <arg> ...
+# Signs with the jukebox deployer key (the same key on every network).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source .dev/deployer.env
@@ -11,6 +11,8 @@ KEY=${KEY:-jukebox-deployer}
 case "$NET" in
   local) REMOTE=127.0.0.1:26657; CHAIN=dev ;;
   onyx)  REMOTE=https://rpc.onyx.testnets.gno.land:443; CHAIN=onyx-1 ;;
+  # Mainnet charges 1 ugnot per 1,000 gas.
+  mainnet) REMOTE=https://rpc.gno.land:443; CHAIN=gnoland-1; : "${GASFEE:=60000ugnot}" ;;
   *) echo "unknown NET $NET"; exit 1 ;;
 esac
 FUNC=$1; shift

@@ -1,29 +1,48 @@
 import type { FeedEvent, Now, Regular, Song } from "./tune";
 
-export type Net = "onyx" | "local";
+export type Net = "mainnet" | "onyx" | "local";
 export type Source = Net | "demo";
 
-export const NETS: Record<Net, { rpc: string; chainId: string; gnoweb: string; label: string }> = {
+const ONYX_PKG = "gno.land/r/nym-jukebox777/jukebox/v2";
+
+// On mainnet a realm lives under its deployer's address: the same key that
+// deployed on Onyx.
+export const NETS: Record<Net, { rpc: string; chainId: string; gnoweb: string; label: string; pkg: string }> = {
+  mainnet: {
+    rpc: "https://rpc.gno.land:443",
+    chainId: "gnoland-1",
+    gnoweb: "https://gno.land",
+    label: "gno.land mainnet",
+    pkg: "gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox",
+  },
   onyx: {
     rpc: "https://rpc.onyx.testnets.gno.land:443",
     chainId: "onyx-1",
     gnoweb: "https://onyx.testnets.gno.land",
     label: "Onyx testnet",
+    pkg: ONYX_PKG,
   },
   local: {
     rpc: "http://127.0.0.1:26657",
     chainId: "dev",
     gnoweb: "http://127.0.0.1:8888",
     label: "local chain",
+    pkg: import.meta.env.VITE_PKG || ONYX_PKG,
   },
 };
 
-export const PKG: string = import.meta.env.VITE_PKG || "gno.land/r/nym-jukebox777/jukebox/v2";
+const isNet = (s: string | null | undefined): s is Net => s === "mainnet" || s === "onyx" || s === "local";
 
-/** ?net=local|onyx|demo, else Onyx with a demo fallback. */
+/** The room a visitor lands in when the address doesn't name one. */
+export const DEFAULT_NET: Net = isNet(import.meta.env.VITE_NET) ? import.meta.env.VITE_NET : "onyx";
+
+/** The realm's gnoweb page on a network. */
+export const realmUrl = (net: Net) => `${NETS[net].gnoweb}/r/${NETS[net].pkg.replace("gno.land/r/", "")}`;
+
+/** ?net=mainnet|onyx|local|demo, else the default network with a demo fallback. */
 export function wantedSource(): Source {
   const q = new URLSearchParams(location.search).get("net");
-  return q === "local" || q === "demo" || q === "onyx" ? q : "onyx";
+  return q === "demo" || isNet(q) ? q : DEFAULT_NET;
 }
 
 const enc = new TextEncoder();
@@ -72,7 +91,7 @@ async function qevalOnce(net: Net, expr: string, signal?: AbortSignal): Promise<
       jsonrpc: "2.0",
       id: 1,
       method: "abci_query",
-      params: { path: "vm/qeval", data: b64(`${PKG}.${expr}`) },
+      params: { path: "vm/qeval", data: b64(`${NETS[net].pkg}.${expr}`) },
     }),
     signal,
   });

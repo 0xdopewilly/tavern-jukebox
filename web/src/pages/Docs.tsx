@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NETS, PKG } from "../lib/chain";
+import { DEFAULT_NET, NETS, realmUrl } from "../lib/chain";
 import { useRoom } from "../lib/room";
 import { Arrive, Rise } from "../components/motion";
 
@@ -14,8 +14,8 @@ const PARTS = [
 /** The manual, written for people who'll actually read it at the bar. */
 export function Docs() {
   const room = useRoom();
-  const net = room.source === "demo" ? "onyx" : room.source;
-  const gnoweb = `${NETS[net].gnoweb}/r/${PKG.replace("gno.land/r/", "")}`;
+  const net = room.source === "demo" ? DEFAULT_NET : room.source;
+  const gnoweb = realmUrl(net);
   const [here, setHere] = useState<string>(PARTS[0][0]);
 
   useEffect(() => {
@@ -167,7 +167,7 @@ lead=5-3-1---3-5-6-5-8-6-5-3-2---1---`}</code>
           <section id="realm">
             <Rise as="h2" text="The realm, function by function" inView />
             <p>
-              <code>{PKG}</code> on {NETS[net].label}.{" "}
+              <code>{NETS[net].pkg}</code> on {NETS[net].label}.{" "}
               <a className="link" href={gnoweb} target="_blank" rel="noreferrer">
                 Open it on gnoweb ↗
               </a> ·{" "}

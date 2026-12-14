@@ -93,7 +93,7 @@ async function pollChain(net: Net) {
     });
   } catch (e) {
     failed();
-    if (!state.loaded && wantedSource() === "onyx") return fallBack();
+    if (!state.loaded && wantedSource() !== "local") return fallBack();
     set({
       plays: withHouse(paid),
       note: `Can't reach the ${NETS[net].label} right now. Retrying.`,
@@ -125,7 +125,7 @@ function fallBack() {
   stop();
   set({
     source: "demo",
-    note: "Can't reach Onyx right now, so this is the demo room. Everything plays, nothing costs. Reload to try the chain again.",
+    note: `Can't reach ${NETS[wantedSource() as Net].label} right now, so this is the demo room. Everything plays, nothing costs. Reload to try the chain again.`,
   });
   runDemo();
 }

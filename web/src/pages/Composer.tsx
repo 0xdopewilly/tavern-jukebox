@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NETS, PKG, reads } from "../lib/chain";
+import { reads, realmUrl } from "../lib/chain";
 import { demoSongs } from "../lib/demo";
 import { vinyl } from "../lib/palette";
 import { code, useRoom } from "../lib/room";
@@ -140,7 +140,7 @@ export function ComposerPage({ addr }: { addr: string }) {
           {room.source !== "demo" && (
             <p className="hint">
               Also on{" "}
-              <a className="link" href={`${NETS[room.source].gnoweb}/r/${PKG.replace("gno.land/r/", "")}:composer/${addr}`} target="_blank" rel="noreferrer">
+              <a className="link" href={`${realmUrl(room.source)}:composer/${addr}`} target="_blank" rel="noreferrer">
                 gnoweb ↗
               </a>
             </p>

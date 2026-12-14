@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { engine } from "../lib/audio";
-import { NETS, PKG, reads } from "../lib/chain";
+import { reads, realmUrl } from "../lib/chain";
 import { demoSongs } from "../lib/demo";
 import { inkOn, vinyl } from "../lib/palette";
 import { code, useRoom } from "../lib/room";
@@ -165,7 +165,7 @@ export function SongPage({ id }: { id: number }) {
               Remix it
             </a>
             {room.source !== "demo" && (
-              <a className="link" href={`${NETS[room.source].gnoweb}/r/${PKG.replace("gno.land/r/", "")}:song/${song.id}`} target="_blank" rel="noreferrer">
+              <a className="link" href={`${realmUrl(room.source)}:song/${song.id}`} target="_blank" rel="noreferrer">
                 See it on gnoweb ↗
               </a>
             )}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: NET=local|onyx PKG=<realm path> scripts/seed.sh
+# Usage: NET=local|onyx|mainnet PKG=<realm path> scripts/seed.sh
 # Presses the seven house records in order, so they get numbers 1 to 7.
 # Record 3 is a remix of record 1. Same tunes as web/src/lib/demo.ts.
 set -euo pipefail

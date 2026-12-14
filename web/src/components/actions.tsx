@@ -97,7 +97,7 @@ function TxFlow(f: Flow) {
           {source === "demo" ? (
             <p className="hint">
               This is the demo room, so nothing is sent. Open the site without <span className="mono">?net=demo</span> to do this
-              for real on Onyx.
+              for real on gno.land.
             </p>
           ) : !hasAdena() && f.steps.length === 1 ? (
             <div className="flow-acts">
@@ -153,7 +153,10 @@ function TxFlow(f: Flow) {
 
 function friendly(m: string) {
   if (/reject|denied|cancel/i.test(m)) return "The wallet didn't sign it. Nothing was sent.";
-  if (/insufficient/i.test(m)) return "Not enough GNOT in this wallet. The Onyx faucet at faucet.gno.land tops it up.";
+  if (/insufficient/i.test(m))
+    return roomNow().source === "onyx"
+      ? "Not enough GNOT in this wallet. The Onyx faucet at faucet.gno.land tops it up."
+      : "Not enough GNOT in this wallet for the coin, the fee and the storage deposit.";
   // The realm's own errors are written for people; show them as they are.
   const own = m.match(/(?:jukebox|tune): ([^\n"]+)/);
   if (own) return own[1].charAt(0).toUpperCase() + own[1].slice(1) + ".";
