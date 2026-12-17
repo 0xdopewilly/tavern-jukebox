@@ -6,11 +6,11 @@ No admin, no house cut, no backend. The songs, the queue and every coin live in 
 
 | | |
 | --- | --- |
-| **Try it** | [tavern-jukebox.vercel.app](https://tavern-jukebox.vercel.app) |
+| **Try it** | [tavern-jukebox.vercel.app](https://tavern-jukebox.vercel.app) on gno.land mainnet · [the testnet room](https://tavern-jukebox.vercel.app/?net=onyx), where the film was shot |
 | **Watch it** | [The 2-minute demo film](https://youtu.be/Zp4B-pDF7ew) |
-| **Use it from gnoweb** | [`r/nym-jukebox777/jukebox/v2`](https://onyx.testnets.gno.land/r/nym-jukebox777/jukebox/v2) on the Onyx testnet |
-| **On chain** | realm `gno.land/r/nym-jukebox777/jukebox/v2` · package `gno.land/p/nym-jukebox777/tune` |
-| **Mainnet** | built and tested under the deployer's address; see [Mainnet](#mainnet) |
+| **Use it from gnoweb** | [mainnet](https://gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox) · [Onyx testnet](https://onyx.testnets.gno.land/r/nym-jukebox777/jukebox/v2) |
+| **Mainnet** | realm `gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox` · package `gno.land/p/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/tune` |
+| **Onyx testnet** | realm `gno.land/r/nym-jukebox777/jukebox/v2` · package `gno.land/p/nym-jukebox777/tune` |
 | **Tests** | 25 Gno tests, lint clean: `cd gno && gno test ./p/tune ./r/jukebox` |
 
 ![The room: the record on the platter, the queue stacked on the post, the arm on the groove](docs/img/room.jpg)
@@ -36,7 +36,7 @@ It's built for the tavern: a place to hang out, pass a song around, and tip the 
 6. **Get paid.** Your composer page shows what you've earned and what's waiting. *Claim* sends it to your wallet.
 7. **See who's here.** *At the bar* is the room's tab: every play, tip, new record and claim, with what people wrote on their coins, and the regulars on their coasters. Listeners aren't on chain, so the bar only counts people who paid.
 
-Every action works from [gnoweb](https://onyx.testnets.gno.land/r/nym-jukebox777/jukebox/v2) too. The realm's own pages show the room, the bar's tab and each song's score (drawn as SVG), and every action has a link that opens the call ready to sign.
+Every action works from [gnoweb](https://gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox) too. The realm's own pages show the room, the bar's tab and each song's score (drawn as SVG), and every action has a link that opens the call ready to sign.
 
 | Studio | A song, its sleeve and its family |
 | --- | --- |
@@ -163,7 +163,7 @@ gnokey query vm/qeval --data 'gno.land/r/nym-jukebox777/jukebox/v2.StatsJSON()' 
 
 - **Clocks.** Everyone hears the same bar as long as their device's clock is right. Phones and computers set their clocks over the network, usually to within a fraction of a second; a device whose clock is far off hears the room early or late.
 - **The house rotation lives in the web app.** The free house records between paid plays are worked out in the browser. The realm only knows paid plays, so gnoweb's *Now playing* is quiet between them.
-- **The public RPC.** Onyx's RPC rate-limits and sometimes lags. The app gives each read 12 seconds and three tries, ignores answers older than the last block it saw, and backs off for up to a minute after failures. If the chain can't be reached, it says so and plays the demo room.
+- **The public RPC.** Public nodes rate-limit and sometimes lag, Onyx's especially. The app gives each read 12 seconds and three tries, ignores answers older than the last block it saw, and backs off for up to a minute after failures. If the chain can't be reached, it says so and plays the demo room.
 - **Listeners aren't on chain.** Only people who pay show up at the bar.
 
 ## What's in the repo
@@ -198,8 +198,8 @@ gnodev local -paths gno.land/r/nym-jukebox777/jukebox/v2,gno.land/p/nym-jukebox7
 ```sh
 cd web
 pnpm install
-pnpm dev                 # http://localhost:5173, reads Onyx
-# add ?net=local to use the gnodev chain, ?net=mainnet for gno.land, or ?net=demo for an offline room
+pnpm dev                 # http://localhost:5173, reads gno.land mainnet
+# add ?net=onyx for the testnet, ?net=local for the gnodev chain, or ?net=demo for an offline room
 ```
 
 **The mainnet copy:**
@@ -210,25 +210,27 @@ scripts/mainnet.sh       # writes .dev/mainnet with mainnet paths, then tests an
 
 ## Deployed
 
+### gno.land mainnet
+
+| | |
+| --- | --- |
+| Chain | gno.land mainnet (`gnoland-1`) |
+| Realm | [`gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox`](https://gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox) (height 2347284) |
+| Package | `gno.land/p/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/tune` (height 2347279) |
+| Web | https://tavern-jukebox.vercel.app |
+
+Mainnet puts packages under the deployer's address, and the deployer is the same key as on Onyx. It's the same code with only the paths changed: [`scripts/mainnet.sh`](scripts/mainnet.sh) writes that copy, fails if any testnet path is left, and runs the tests and `gno lint` with the mainnet toolchain. The seven house records were pressed on mainnet in the same order as on Onyx, so their numbers match.
+
+### Onyx testnet
+
 | | |
 | --- | --- |
 | Chain | Onyx testnet (`onyx-1`) |
-| Realm | `gno.land/r/nym-jukebox777/jukebox/v2` (height 1712944) |
+| Realm | [`gno.land/r/nym-jukebox777/jukebox/v2`](https://onyx.testnets.gno.land/r/nym-jukebox777/jukebox/v2) (height 1712944) |
 | Package | `gno.land/p/nym-jukebox777/tune` (height 1710774) |
-| Web | https://tavern-jukebox.vercel.app |
+| Web | https://tavern-jukebox.vercel.app/?net=onyx |
 
 Gno packages can't be changed once deployed, so dedications and the bar's tab went out as a new version of the realm. The first version, without them, is still at `gno.land/r/nym-jukebox777/jukebox` (height 1710777). The house records were pressed again on v2 in the same order, so their numbers match.
-
-### Mainnet
-
-gno.land mainnet (`gnoland-1`) puts packages under the deployer's address, so the mainnet copy lives at:
-
-| | |
-| --- | --- |
-| Realm | `gno.land/r/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/jukebox` |
-| Package | `gno.land/p/g1ydmspz5zf5pntusfym3zkdlfw3jz2zhelapxat/tune` |
-
-It's the same code as on Onyx with only the paths changed. [`scripts/mainnet.sh`](scripts/mainnet.sh) writes that copy, fails if any testnet path is left, and runs the tests and `gno lint` with the mainnet toolchain. The web app already reads it with `?net=mainnet`. It isn't deployed yet; the deployment link goes here when it is.
 
 Built for the [Gnome Tavern hackathon](https://dorahacks.io/hackathon/gnome-tavern/detail) on DoraHacks.
 

@@ -34,7 +34,7 @@ export const NETS: Record<Net, { rpc: string; chainId: string; gnoweb: string; l
 const isNet = (s: string | null | undefined): s is Net => s === "mainnet" || s === "onyx" || s === "local";
 
 /** The room a visitor lands in when the address doesn't name one. */
-export const DEFAULT_NET: Net = isNet(import.meta.env.VITE_NET) ? import.meta.env.VITE_NET : "onyx";
+export const DEFAULT_NET: Net = isNet(import.meta.env.VITE_NET) ? import.meta.env.VITE_NET : "mainnet";
 
 /** The realm's gnoweb page on a network. */
 export const realmUrl = (net: Net) => `${NETS[net].gnoweb}/r/${NETS[net].pkg.replace("gno.land/r/", "")}`;

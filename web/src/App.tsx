@@ -242,6 +242,9 @@ export function App() {
               gnoweb ↗
             </a>
           )}
+          {/* A full URL, so the page reloads into the other room. */}
+          {room.source === "mainnet" && <a href={`${location.origin}/?net=onyx`}>The testnet room</a>}
+          {room.source === "onyx" && <a href={`${location.origin}/`}>The mainnet room</a>}
         </nav>
         <span>{room.source === "demo" ? "Demo room" : NETS[room.source].label} · no house cut, no admin</span>
       </footer>
